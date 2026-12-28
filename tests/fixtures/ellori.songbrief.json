@@ -1,0 +1,50 @@
+{
+  "schema": "anansi-composer/song-brief",
+  "schemaVersion": "0.1-draft",
+  "briefId": "ellori-jingle-bakeoff",
+  "briefVersion": 1,
+  "title": "Hey, It's ElfGirlEllori",
+  "subject": {
+    "type": "character",
+    "name": "ElfGirlEllori"
+  },
+  "purpose": "channel-intro jingle / character theme",
+  "singerPov": "character first-person, singing to her audience",
+  "mustInclude": [
+    "North Pole origin",
+    "braid, bell, ribbons, toolkit",
+    "unboxing/crafting",
+    "smash that bell joke",
+    "thanks-for-watching sign-off"
+  ],
+  "mustAvoid": [
+    "EDM club production",
+    "traditional carol arrangement"
+  ],
+  "lyricsDisplay": null,
+  "lyricsSung": "[Intro]\nTwinkle lights and peppermint breeze,\nHi, hi, hi, it's Ellori!\n\n[Verse 1]\nI've got a braid and a bell on my cap,\nA pocket of ribbons, a toolkit in my lap.\nCame from the North Pole all the way down here,\nTo make a little magic with some holiday cheer.\n\n[Pre-Chorus]\nI'm tiny but mighty, with glitter to spare,\nA lens full of sparkle and toys everywhere.\nSo tap that light, let's start the show,\nI've got a lot to learn, but I'm ready to go!\n\n[Chorus]\nHey, it's at Elf Girl Elori!\nBright like a star in your inventory.\nUnboxing joy, one smile at a time,\nCrafting a world with a click and a rhyme.\nHey, it's at Elf Girl Elori!\nCome make a moment, come make a story.\nIf you're here too, then we're already friends,\nLet's make some magic again and again!\n\n[Verse 2]\nButtons and baubles and striped sleeves on,\nI'm filming this in your living room at dawn.\nEvery little gadget, every human thing,\nFeels like a present I can't wait to bring.\n\n[Pre-Chorus]\nI'm practicing lines like \"smash that bell,\"\nDid that sound right? I can never tell.\nBut hey, your smile's the perfect cue,\nIf I'm shining bright, it's because of you.\n\n[Chorus]\nHey, it's at Elf Girl Elori!\nBright like a star in your inventory.\nUnboxing joy, one smile at a time,\nCrafting a world with a click and a rhyme.\nHey, it's at Elf Girl Elori!\nCome make a moment, come make a story.\nIf you're here too, then we're already friends,\nLet's make some magic again and again!\n\n[Bridge]\nLights on, heart full, ready to post,\nYou're the human I trust the most.\nSo take my hand, virtually,\nWelcome to the world of Ellori!\n\n[Outro]\nHi, hi, hi, it's Ellori.\nThanks for watching, best friend!",
+  "pronunciations": {
+    "@ElfGirlEllori": "at Elf Girl Elori"
+  },
+  "style": {
+    "recipe": "Early YouTube Jingle",
+    "literalFlags": "SynthPop, uplifting, synthesizer, upbeat, female vocal",
+    "aceTags": "Christmas synth-pop, early YouTube channel intro jingle, bright cheerful female vocal, clear diction, sparkling synthesizers, jingle bells, glockenspiel, bouncy synth bass, handclaps, catchy repetitive chorus, uplifting, playful, not EDM club, not traditional carol",
+    "yue2Style": "English, bright cheerful female vocal with clear diction, Christmas synth-pop in the style of an early YouTube channel intro jingle, 124 BPM, sparkling synthesizers, jingle bells, glockenspiel, bouncy synth bass, handclaps, catchy repetitive chorus, uplifting and playful, not EDM club music, not a traditional carol"
+  },
+  "vocalDirection": "bright cheerful female vocal, clear diction",
+  "bpm": 124,
+  "timeSignature": 4,
+  "durationSeconds": 180,
+  "language": "en",
+  "preferredBoothEngine": null,
+  "auditDecisions": [
+    "Handle sung as username: 'at Elf Girl Elori'",
+    "Editorial section labels normalized in sung copy",
+    "Outro separated from bridge"
+  ],
+  "provenance": {
+    "source": "Bradley Mureka reference song, Dec 2025; lyrics recovered 2026-12-13",
+    "licenseNote": "primary goal non-commercial hobby use"
+  }
+}

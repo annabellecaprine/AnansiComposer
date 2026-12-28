@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnansiComposer — Composer thinks, The Booth sings</title>
+<style>
+:root{--bg:#17141f;--panel:#221d30;--panel2:#2a2438;--text:#f2eef8;--muted:#b9b0cc;--accent:#e8a33d;--accent2:#7fd1c0;--danger:#e0655a;--border:#3d3552;--radius:10px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--panel);border-bottom:2px solid var(--accent)}
+header h1{font-size:20px;margin:0}header .tag{color:var(--muted);font-size:13px}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#1c1408;font-weight:600}
+button.danger{border-color:var(--danger);color:#ffb3ab}
+main{display:grid;grid-template-columns:250px 1fr 380px;gap:12px;padding:12px;align-items:start}
+@media(max-width:1200px){main{grid-template-columns:220px 1fr}#previewCol{grid-column:1/-1}}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 10px;color:var(--accent2)}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+input,select,textarea{width:100%;background:#14101d;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px}
+textarea{resize:vertical}textarea.lyrics{min-height:300px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.45}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.tagbar{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.tagbar button{font-size:12px;padding:4px 8px}
+.briefItem{padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:7px;cursor:pointer;background:var(--panel2)}
+.briefItem.active{border-color:var(--accent)}.briefItem .t{font-weight:600;font-size:14px}
+.briefItem .m{color:var(--muted);font-size:12px}
+body.compact .briefItem{padding:4px 8px}body.compact .briefItem .m{display:none}
+body.compact .panel{padding:8px}body.compact textarea.lyrics{min-height:200px}
+pre.pkg{white-space:pre-wrap;word-break:break-word;background:#14101d;border:1px solid var(--border);border-radius:8px;padding:9px;font-size:12.5px;max-height:340px;overflow:auto}
+.warn{border-left:4px solid var(--accent);padding:6px 9px;margin:6px 0;background:#2b2113;font-size:13px}
+.loss{border-left-color:var(--danger);background:#2d1815}
+.ok{border-left:4px solid var(--accent2);padding:6px 9px;margin:6px 0;background:#12291f;font-size:13px}
+#statusLog{font-size:12px;color:var(--muted);max-height:150px;overflow:auto}
+#statusLog div{padding:2px 0;border-bottom:1px dotted var(--border)}
+.syl{font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;white-space:pre-wrap;max-height:180px;overflow:auto}
+.syl .out{color:var(--accent)} .hint{font-size:12px;color:var(--muted)}
+.pronRow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--danger);border-radius:var(--radius);max-width:420px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎼 AnansiComposer</h1><span class="tag">Composer thinks, The Booth sings · Slice 1: manual editor + ACE-Step compile</span>
+  <span style="flex:1"></span>
+  <button id="densityBtn" title="Toggle compact/comfortable density">☰ Density: comfortable</button>
+  <button id="importBtn" title="Import a Song Brief JSON file">📥 Import brief</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <button id="exportBtn" title="Export current brief as JSON">📤 Export brief</button>
+  <button id="newBtn" class="primary" title="Create a new Song Brief">➕ New brief</button>
+</header>
+<main>
+  <aside>
+    <section class="panel"><h2>📚 Songbook</h2><div id="briefList"></div>
+      <button id="dupBtn" title="Duplicate current brief">⧉ Duplicate</button>
+      <button id="delBtn" class="danger" title="Delete current brief (typed confirmation)">🗑 Delete</button>
+    </section>
+    <section class="panel"><h2>🧾 Status log</h2><div id="statusLog" aria-live="polite"></div></section>
+  </aside>
+
+  <div id="editorCol">
+    <section class="panel"><h2>🎵 Song Profile</h2>
+      <label for="fTitle">Title</label><input id="fTitle">
+      <div class="row">
+        <div><label for="fSubjectType">Subject type</label>
+          <select id="fSubjectType"><option>character</option><option>poem</option><option>scene</option><option>ensemble</option><option>freeform</option></select></div>
+        <div><label for="fSubjectName">Subject name</label><input id="fSubjectName"></div>
+      </div>
+      <div class="row">
+        <div><label for="fPurpose">Purpose</label><input id="fPurpose" placeholder="channel-intro jingle, character theme, ballad…"></div>
+        <div><label for="fPov">Singer POV</label><input id="fPov" placeholder="character first-person / narrator / chorus…"></div>
+      </div>
+      <label for="fArc">Emotional arc</label><input id="fArc">
+      <div class="row">
+        <div><label for="fMustInclude">Must include (one per line)</label><textarea id="fMustInclude" rows="3"></textarea></div>
+        <div><label for="fMustAvoid">Must avoid (one per line)</label><textarea id="fMustAvoid" rows="3"></textarea></div>
+      </div>
+      <p class="hint" id="metaLine"></p>
+    </section>
+
+    <section class="panel"><h2>✍️ Lyrics</h2>
+      <label for="fLock">Lyrics lock (locked = no automated path may modify)</label>
+      <select id="fLock"><option value="open">🔓 Open</option><option value="assisted">🤝 Assisted (proposals only)</option><option value="locked">🔒 Locked</option></select>
+      <label>Insert structure tag at cursor (display lyrics)</label>
+      <div class="tagbar" id="structTags"></div>
+      <label>Insert vocal tag at cursor</label>
+      <div class="tagbar" id="vocalTags"></div>
+      <label for="fLyricsDisplay">Display lyrics (author canon — never overwritten by tools)</label>
+      <textarea id="fLyricsDisplay" class="lyrics" spellcheck="false"></textarea>
+      <div class="row">
+        <div><label>Syllables per line (guidance 6–10, never enforced)</label><div class="syl" id="sylOut"></div></div>
+        <div><label>Section outline</label><div class="syl" id="outlineOut"></div>
+        <p class="hint" id="lyricStats"></p></div>
+      </div>
+      <label for="fLyricsSung">Sung lyrics (compiled render version — editable; empty = compile from display + pronunciations)</label>
+      <textarea id="fLyricsSung" class="lyrics" style="min-height:180px" spellcheck="false"></textarea>
+      <button id="regenSungBtn" title="Regenerate sung lyrics from display + pronunciations (shows diff, asks first)">↻ Regenerate sung from display</button>
+    </section>
+
+    <section class="panel"><h2>🗣 Pronunciations</h2>
+      <p class="hint">Written form → sung respelling. Applied in sung lyrics only; display keeps true spelling.</p>
+      <div id="pronRows"></div>
+      <button id="pronAddBtn" title="Add pronunciation row">➕ Add pronunciation</button>
+    </section>
+
+    <section class="panel"><h2>🎚 Style</h2>
+      <label for="fRecipe">Recipe name (optional)</label><input id="fRecipe">
+      <label for="fCaption">Style caption — primary ACE-Step input <span id="captionCount"></span></label>
+      <textarea id="fCaption" rows="3" placeholder="Genre, lead instruments, vocal type and energy, mood — like a brief for a session player"></textarea>
+      <label for="fTags">Style tags (comma-separated fallback if caption empty)</label>
+      <textarea id="fTags" rows="2" placeholder="genre, mood, instruments, vocal, timbre"></textarea>
+      <p class="hint" id="precedenceHint"></p>
+      <label for="fNegative">Negative style (folded into compile as exclusions — never dropped)</label>
+      <input id="fNegative" placeholder="not metal, no electric guitars…">
+      <div class="row">
+        <div><label for="fVocal">Vocal direction</label><input id="fVocal" placeholder="bright cheerful female vocal, clear diction"></div>
+        <div><label for="fInstruments">Instrumentation (comma-separated)</label><input id="fInstruments"></div>
+      </div>
+    </section>
+
+    <section class="panel"><h2>⚙️ Render parameters (dedicated fields, not caption prose)</h2>
+      <div class="row3">
+        <div><label for="fBpm">BPM (blank = engine decides)</label><input id="fBpm" type="number" min="30" max="300"></div>
+        <div><label for="fKey">Key / scale</label><input id="fKey" placeholder="auto or C major"></div>
+        <div><label for="fTimeSig">Time signature (beats)</label>
+          <select id="fTimeSig"><option value="">engine decides</option><option>3</option><option>4</option><option>6</option></select></div>
+      </div>
+      <div class="row3">
+        <div><label for="fDuration">Duration seconds (ACE-Step 5–600)</label><input id="fDuration" type="number" min="5" max="600"></div>
+        <div><label for="fLanguage">Vocal language</label><input id="fLanguage" placeholder="en"></div>
+        <div><label for="fTakes">Takes wanted</label><input id="fTakes" type="number" min="1" max="20"></div>
+      </div>
+      <label><input type="checkbox" id="fInstrumental" style="width:auto"> 🎹 Instrumental (lyrics compile to tags only)</label>
+      <label for="fRenderNotes">Render notes / pass-fail criteria for whoever renders</label>
+      <textarea id="fRenderNotes" rows="2"></textarea>
+    </section>
+  </div>
+
+  <div id="previewCol">
+    <section class="panel"><h2>📦 ACE-Step prompt package (live compile)</h2>
+      <div id="pkgWarnings"></div>
+      <label>Style input <button data-copy="pkgStyle" title="Copy style input">📋 Copy</button></label>
+      <pre class="pkg" id="pkgStyle"></pre>
+      <label>Lyrics input <button data-copy="pkgLyrics" title="Copy lyrics input">📋 Copy</button></label>
+      <pre class="pkg" id="pkgLyrics"></pre>
+      <label>Dedicated parameters <button data-copy="pkgParams" title="Copy parameter list">📋 Copy</button></label>
+      <pre class="pkg" id="pkgParams"></pre>
+      <label>Package JSON <button data-copy="pkgJson" title="Copy package JSON">📋 Copy</button></label>
+      <pre class="pkg" id="pkgJson"></pre>
+    </section>
+  </div>
+</main>
+
+<dialog id="deleteDialog">
+  <h3>🗑 Delete brief?</h3>
+  <p id="deleteText"></p>
+  <p class="hint">Type DELETE to confirm. This cannot be undone.</p>
+  <input id="deleteConfirm" autocomplete="off">
+  <p><button id="deleteCancel">Cancel</button>
+  <button id="deleteDo" class="danger">🗑 Delete brief</button></p>
+</dialog>
+
+<script>
+"use strict";
+/* AnansiComposer slice 1 — brief schema + manual editor + ACE-Step compile.
+   Manual-first, no LLM, no Booth required. Spec: docs/SPEC.md §4–§6, §13. */
+var SCHEMA = "anansi-composer/song-brief";
+var SCHEMA_VERSION = "1.0";
+var STRUCTURE_TAGS = ["Intro","Verse","Verse 1","Verse 2","Pre-Chorus","Chorus","Bridge","Outro","Instrumental","Guitar Solo","Build","Drop","Breakdown","Break"];
+var VOCAL_TAGS = ["female vocal","male vocal","raspy vocal","whispered","falsetto","powerful belting","harmonies","ad-lib"];
+
+/* ---------- pure core (tested in node) ---------- */
+function contentHash(str){var h=0x811c9dc5;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return ("0000000"+h.toString(16)).slice(-8);}
+function asArray(v){if(Array.isArray(v))return v.map(String);if(v==null||v==="")return[];return String(v).split(/\n|,/).map(function(s){return s.trim();}).filter(Boolean);}
+function asNum(v){if(v==null||v==="")return null;var n=Number(v);return isFinite(n)?n:null;}
+
+function normalizeBrief(raw){
+  raw = raw || {};
+  var style = raw.style || {};
+  var subject = raw.subject || {};
+  var sung = raw.lyricsSung != null ? String(raw.lyricsSung) : "";
+  var display = raw.lyricsDisplay != null ? String(raw.lyricsDisplay) : sung;
+  var b = {
+    schema: SCHEMA,
+    schemaVersion: SCHEMA_VERSION,
+    briefId: String(raw.briefId || ("brief-" + contentHash(JSON.stringify(raw).slice(0,500) + Math.random()))),
+    briefVersion: asNum(raw.briefVersion) || 1,
+    createdAt: raw.createdAt || null,
+    modifiedAt: raw.modifiedAt || null,
+    title: String(raw.title || "Untitled song"),
+    subject: {type: subject.type || "freeform", name: String(subject.name || ""), ref: subject.ref || null},
+    purpose: String(raw.purpose || ""),
+    singerPov: String(raw.singerPov || ""),
+    emotionalArc: String(raw.emotionalArc || ""),
+    mustInclude: asArray(raw.mustInclude),
+    mustAvoid: asArray(raw.mustAvoid),
+    lyricsDisplay: display,
+    lyricsSung: sung,
+    lyricsLock: ["open","assisted","locked"].indexOf(raw.lyricsLock) >= 0 ? raw.lyricsLock : "open",
+    pronunciations: (raw.pronunciations && typeof raw.pronunciations === "object") ? Object.assign({}, raw.pronunciations) : {},
+    style: {
+      recipe: style.recipe || null,
+      caption: String(style.caption || ""),
+      tags: String(style.tags || style.aceTags || style.literalFlags || ""),
+      negative: String(style.negative || ""),
+      instrumentation: asArray(style.instrumentation || raw.instrumentation)
+    },
+    vocalDirection: String(raw.vocalDirection || ""),
+    bpm: asNum(raw.bpm),
+    keyScale: String(raw.keyScale || "auto"),
+    timeSignature: asNum(raw.timeSignature),
+    durationSeconds: asNum(raw.durationSeconds),
+    language: String(raw.language || "en"),
+    instrumental: !!raw.instrumental,
+    preferredEngine: raw.preferredEngine || raw.preferredBoothEngine || null,
+    takesWanted: asNum(raw.takesWanted) || 4,
+    renderNotes: String(raw.renderNotes || ""),
+    auditDecisions: Array.isArray(raw.auditDecisions) ? raw.auditDecisions.slice() : [],
+    provenance: (raw.provenance && typeof raw.provenance === "object") ? Object.assign({}, raw.provenance) : {source:"manual"},
+    goldKey: raw.goldKey || null
+  };
+  b.structure = parseStructure(b.lyricsSung || b.lyricsDisplay).map(function(s){return s.tag;});
+  b.contentHash = briefHash(b);
+  return b;
+}
+function briefHash(b){
+  var c = Object.assign({}, b); delete c.contentHash; delete c.modifiedAt; delete c.briefVersion; delete c.structure; delete c.goldKey;
+  return contentHash(JSON.stringify(c));
+}
+function newBrief(title){
+  var now = new Date().toISOString();
+  return normalizeBrief({briefId:"brief-"+Date.now().toString(36)+"-"+contentHash(String(Math.random())),
+    title:title||"Untitled song", createdAt:now, modifiedAt:now, provenance:{source:"manual"}});
+}
+/* Touch after a content edit: bump version + modifiedAt only if content changed. */
+function touchBrief(b){
+  var h = briefHash(b);
+  if (h !== b.contentHash){ b.briefVersion = (b.briefVersion||1)+1; b.modifiedAt = new Date().toISOString(); b.contentHash = h; }
+  b.structure = parseStructure(b.lyricsSung || b.lyricsDisplay).map(function(s){return s.tag;});
+  return b;
+}
+function modifiedSinceCertified(b){
+  return !!(b.goldKey && b.goldKey.contentHash && b.goldKey.contentHash !== briefHash(b));
+}
+
+function countSyllables(line){
+  var words = String(line||"").toLowerCase().replace(/\[[^\]]*\]/g," ").replace(/[^a-z'\s-]/g," ").split(/\s+/).filter(Boolean);
+  var total = 0;
+  words.forEach(function(w){
+    w = w.replace(/'/g,"");
+    if (!w) return;
+    if (w.length <= 3){ total += 1; return; }
+    var groups = w.match(/[aeiouy]+/g) || [];
+    var n = groups.length;
+    if (/[^aeiouy]e$/.test(w) && n > 1 && !/[^aeiouy]le$/.test(w)) n -= 1; /* silent e, but consonant+-le is sounded */
+    if (/e[sd]$/.test(w) && n > 1 && !/[aeiouy]e[sd]$/.test(w)) n -= 0;
+    total += Math.max(1, n);
+  });
+  return total;
+}
+function isTagLine(line){ return /^\s*\[[^\]]+\]\s*$/.test(String(line||"")); }
+function parseStructure(lyrics){
+  var sections = [], cur = null;
+  String(lyrics||"").split("\n").forEach(function(line){
+    var m = line.match(/^\s*\[([^\]]+)\]\s*$/);
+    if (m){ cur = {tag:m[1].trim(), lines:[]}; sections.push(cur); }
+    else if (cur && line.trim()) cur.lines.push(line);
+    else if (!cur && line.trim()){ cur = {tag:"(untagged)", lines:[line]}; sections.push(cur); }
+  });
+  return sections;
+}
+function applyPronunciations(text, dict){
+  var out = String(text||"");
+  var keys = Object.keys(dict||{}).sort(function(a,b){return b.length-a.length;});
+  keys.forEach(function(k){
+    if (!k) return;
+    var esc = k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    out = out.replace(new RegExp(esc,"g"), String(dict[k]));
+  });
+  return out;
+}
+function insertTag(text, cursor, tag){
+  text = String(text||""); cursor = Math.max(0, Math.min(cursor==null?text.length:cursor, text.length));
+  var before = text.slice(0,cursor), after = text.slice(cursor);
+  var prefix = (before && !/\n$/.test(before)) ? "\n" : "";
+  var suffix = "\n";
+  var inserted = prefix + "[" + tag + "]" + suffix;
+  return {text: before + inserted + after, cursor: before.length + inserted.length};
+}
+/* Automated paths (regen, future LLM assist) must refuse locked lyrics in code. */
+function automatedLyricsEdit(brief, newSung){
+  if (brief.lyricsLock === "locked") return {ok:false, reason:"🔒 Lyrics are locked — automated edit refused. Unlock to allow proposals."};
+  brief.lyricsSung = String(newSung||"");
+  return {ok:true};
+}
+function regenerateSung(brief){
+  var next = applyPronunciations(brief.lyricsDisplay, brief.pronunciations);
+  return automatedLyricsEdit(brief, next);
+}
+function estimateDurationSeconds(lyrics, bpm){
+  var lines = String(lyrics||"").split("\n").filter(function(l){return l.trim() && !isTagLine(l);});
+  if (!lines.length) return 0;
+  var beatsPerLine = 8; /* two bars of 4/4 per lyric line, rough */
+  var tempo = bpm || 120;
+  return Math.round(lines.length * beatsPerLine * 60 / tempo);
+}
+
+function compilePackage(brief){
+  var b = normalizeBrief(brief);
+  var warnings = [], losses = [];
+  /* --- style: caption primary, tags fallback, negative never dropped --- */
+  var caption = b.style.caption.trim(), tags = b.style.tags.trim();
+  var styleInput, styleSource;
+  if (caption){ styleInput = caption; styleSource = "caption";
+    if (tags) warnings.push("ℹ️ Caption and tags both filled — caption wins; ACE-Step ignores tags when a caption is present.");
+  } else if (tags){ styleInput = tags; styleSource = "tags"; }
+  else { styleInput = ""; styleSource = "none"; warnings.push("⚠️ No style caption or tags — the engine will guess the entire sound."); }
+  if (b.vocalDirection && styleInput.toLowerCase().indexOf(b.vocalDirection.toLowerCase()) < 0){
+    styleInput = styleInput ? styleInput.replace(/[.\s]+$/,"") + ". " + b.vocalDirection : b.vocalDirection;
+    warnings.push("ℹ️ Vocal direction folded into style input.");
+  }
+  if (b.style.negative){
+    var neg = b.style.negative.trim();
+    if (styleInput.toLowerCase().indexOf(neg.toLowerCase()) < 0){
+      styleInput = styleInput ? styleInput.replace(/[.\s]+$/,"") + ". Avoid: " + neg : "Avoid: " + neg;
+      warnings.push("ℹ️ Negative style folded into style input as exclusions (ACE-Step has no negative field).");
+    }
+  }
+  /* --- lyrics --- */
+  var lyrics = b.lyricsSung.trim() ? b.lyricsSung : applyPronunciations(b.lyricsDisplay, b.pronunciations);
+  if (b.instrumental){
+    var tagLines = lyrics.split("\n").filter(isTagLine);
+    var stripped = lyrics.split("\n").filter(function(l){return l.trim() && !isTagLine(l);}).length;
+    lyrics = tagLines.length ? tagLines.join("\n") : "[Instrumental]";
+    if (stripped) warnings.push("🎹 Instrumental: stripped " + stripped + " sung line(s); lyrics compile to tags only so plain words are not sung.");
+  }
+  if (!lyrics.trim() && !b.instrumental) warnings.push("⚠️ No lyrics — engine may invent vocals or render instrumental.");
+  /* --- parameters, each with its source --- */
+  var duration = b.durationSeconds;
+  if (duration != null && (duration < 5 || duration > 600)){
+    losses.push("⛔ Duration " + duration + "s is outside ACE-Step range 5–600s; clamped in package.");
+    duration = Math.max(5, Math.min(600, duration));
+  }
+  var params = {
+    bpm:            {value:b.bpm, source:b.bpm!=null?"brief":"engine decides"},
+    keyScale:       {value:b.keyScale||"auto", source:(b.keyScale&&b.keyScale!=="auto")?"brief":"engine decides"},
+    timeSignature:  {value:b.timeSignature, source:b.timeSignature!=null?"brief":"engine decides"},
+    durationSeconds:{value:duration, source:duration!=null?"brief":"engine decides"},
+    language:       {value:b.language||"en", source:"brief"},
+    instrumental:   {value:b.instrumental, source:"brief"}
+  };
+  if (b.bpm == null) warnings.push("⚠️ BPM unset — engine decides tempo.");
+  var est = estimateDurationSeconds(lyrics, b.bpm);
+  if (duration && est && Math.abs(est-duration) > duration*0.5)
+    warnings.push("⚠️ Lyric length estimates ~" + est + "s at " + (b.bpm||120) + " BPM vs target " + duration + "s.");
+  return {
+    engine:"ace-step-1.5", briefId:b.briefId, briefVersion:b.briefVersion, title:b.title,
+    styleInput:styleInput, styleSource:styleSource, lyrics:lyrics,
+    parameters:params, warnings:warnings, losses:losses,
+    structure:parseStructure(lyrics).map(function(s){return s.tag;})
+  };
+}
+function parameterLines(pkg){
+  return Object.keys(pkg.parameters).map(function(k){
+    var p = pkg.parameters[k];
+    return k + ": " + (p.value==null?"—":p.value) + "  (" + p.source + ")";
+  }).join("\n");
+}
+
+/* ---------- UI + persistence (browser only) ---------- */
+var LS_KEY = "anansi-composer-library-v1";
+var library = {briefs:[], activeId:null, density:"comfortable"};
+var statusEntries = [];
+function $(id){ return document.getElementById(id); }
+function logStatus(msg){
+  statusEntries.unshift(new Date().toLocaleTimeString() + " — " + msg);
+  statusEntries = statusEntries.slice(0, 60);
+  var el = $("statusLog"); if (el) el.innerHTML = statusEntries.map(function(s){
+    return "<div>" + s.replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</div>"; }).join("");
+}
+function activeBrief(){
+  for (var i=0;i<library.briefs.length;i++) if (library.briefs[i].briefId === library.activeId) return library.briefs[i];
+  return library.briefs[0] || null;
+}
+function saveLibrary(reason){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(library)); }
+  catch(e){ logStatus("⛔ localStorage save failed: " + e.message); }
+  idbSave();
+  if (reason) logStatus("💾 Saved (" + reason + ")");
+}
+function loadLibrary(){
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw){ var parsed = JSON.parse(raw);
+      library.briefs = (parsed.briefs||[]).map(normalizeBrief);
+      library.activeId = parsed.activeId; library.density = parsed.density || "comfortable";
+    }
+  } catch(e){ logStatus("⛔ Library load failed: " + e.message); }
+  if (!library.briefs.length){
+    var seed = newBrief("Untitled song");
+    seed.lyricsDisplay = "[Verse 1]\n\n[Chorus]\n";
+    library.briefs = [seed]; library.activeId = seed.briefId;
+  }
+  if (!activeBrief()) library.activeId = library.briefs[0].briefId;
+}
+/* IndexedDB mirror (heavy store later; briefs are light) */
+function idbSave(){
+  if (typeof indexedDB === "undefined") return;
+  try {
+    var req = indexedDB.open("anansi-composer", 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("library"); };
+    req.onsuccess = function(){
+      try { var tx = req.result.transaction("library","readwrite");
+        tx.objectStore("library").put(JSON.stringify(library), "library-v1");
+      } catch(e){ logStatus("⚠️ IndexedDB mirror failed: " + e.message); }
+    };
+    req.onerror = function(){ logStatus("⚠️ IndexedDB unavailable; localStorage remains the record."); };
+  } catch(e){ /* localStorage already saved */ }
+}
+
+var FIELDS = [
+  ["fTitle",function(b){return b.title;},function(b,v){b.title=v;}],
+  ["fSubjectType",function(b){return b.subject.type;},function(b,v){b.subject.type=v;}],
+  ["fSubjectName",function(b){return b.subject.name;},function(b,v){b.subject.name=v;}],
+  ["fPurpose",function(b){return b.purpose;},function(b,v){b.purpose=v;}],
+  ["fPov",function(b){return b.singerPov;},function(b,v){b.singerPov=v;}],
+  ["fArc",function(b){return b.emotionalArc;},function(b,v){b.emotionalArc=v;}],
+  ["fMustInclude",function(b){return b.mustInclude.join("\n");},function(b,v){b.mustInclude=asArray(v);}],
+  ["fMustAvoid",function(b){return b.mustAvoid.join("\n");},function(b,v){b.mustAvoid=asArray(v);}],
+  ["fLock",function(b){return b.lyricsLock;},function(b,v){b.lyricsLock=v;}],
+  ["fLyricsDisplay",function(b){return b.lyricsDisplay;},function(b,v){b.lyricsDisplay=v;}],
+  ["fLyricsSung",function(b){return b.lyricsSung;},function(b,v){b.lyricsSung=v;}],
+  ["fRecipe",function(b){return b.style.recipe||"";},function(b,v){b.style.recipe=v||null;}],
+  ["fCaption",function(b){return b.style.caption;},function(b,v){b.style.caption=v;}],
+  ["fTags",function(b){return b.style.tags;},function(b,v){b.style.tags=v;}],
+  ["fNegative",function(b){return b.style.negative;},function(b,v){b.style.negative=v;}],
+  ["fVocal",function(b){return b.vocalDirection;},function(b,v){b.vocalDirection=v;}],
+  ["fInstruments",function(b){return b.style.instrumentation.join(", ");},function(b,v){b.style.instrumentation=asArray(v);}],
+  ["fBpm",function(b){return b.bpm==null?"":b.bpm;},function(b,v){b.bpm=asNum(v);}],
+  ["fKey",function(b){return b.keyScale;},function(b,v){b.keyScale=v||"auto";}],
+  ["fTimeSig",function(b){return b.timeSignature==null?"":String(b.timeSignature);},function(b,v){b.timeSignature=asNum(v);}],
+  ["fDuration",function(b){return b.durationSeconds==null?"":b.durationSeconds;},function(b,v){b.durationSeconds=asNum(v);}],
+  ["fLanguage",function(b){return b.language;},function(b,v){b.language=v||"en";}],
+  ["fTakes",function(b){return b.takesWanted;},function(b,v){b.takesWanted=asNum(v)||4;}],
+  ["fRenderNotes",function(b){return b.renderNotes;},function(b,v){b.renderNotes=v;}]
+];
+function renderBriefList(){
+  $("briefList").innerHTML = library.briefs.map(function(b){
+    var active = b.briefId === library.activeId;
+    return '<div class="briefItem' + (active?" active":"") + '" data-id="' + b.briefId + '" title="Open brief">' +
+      '<div class="t">' + (active?"▶ ":"🎵 ") + escapeHtml(b.title) + "</div>" +
+      '<div class="m">v' + b.briefVersion + " · " + escapeHtml(b.subject.name||b.subject.type) +
+      (modifiedSinceCertified(b) ? " · ⚠️ modified since certified" : "") + "</div></div>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".briefItem"), function(el){
+    el.addEventListener("click", function(){ library.activeId = el.getAttribute("data-id"); renderAll(); saveLibrary(); });
+  });
+}
+function escapeHtml(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function renderPronunciations(b){
+  var keys = Object.keys(b.pronunciations);
+  $("pronRows").innerHTML = keys.map(function(k,i){
+    return '<div class="pronRow"><input data-pron-k="' + i + '" value="' + escapeHtml(k) + '" aria-label="Written form">' +
+      '<input data-pron-v="' + i + '" value="' + escapeHtml(b.pronunciations[k]) + '" aria-label="Sung respelling">' +
+      '<button data-pron-del="' + i + '" title="Remove pronunciation">✖</button></div>';
+  }).join("") || '<p class="hint">No pronunciations yet.</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pron-del]"), function(btn){
+    btn.addEventListener("click", function(){
+      var ks = Object.keys(activeBrief().pronunciations);
+      delete activeBrief().pronunciations[ks[Number(btn.getAttribute("data-pron-del"))]];
+      commit("pronunciation removed"); renderAll();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pron-k],[data-pron-v]"), function(inp){
+    inp.addEventListener("change", function(){
+      var rows = document.querySelectorAll(".pronRow"), dict = {};
+      Array.prototype.forEach.call(rows, function(row){
+        var k = row.querySelector("[data-pron-k]").value.trim();
+        var v = row.querySelector("[data-pron-v]").value.trim();
+        if (k) dict[k] = v;
+      });
+      activeBrief().pronunciations = dict; commit("pronunciations edited"); renderPreview();
+    });
+  });
+}
+function renderEditor(){
+  var b = activeBrief(); if (!b) return;
+  FIELDS.forEach(function(f){ $(f[0]).value = f[1](b); });
+  $("fInstrumental").checked = !!b.instrumental;
+  $("metaLine").textContent = "Brief " + b.briefId + " · version " + b.briefVersion + " · hash " + b.contentHash +
+    (modifiedSinceCertified(b) ? " · ⚠️ modified since Gold Key certification" : "") +
+    (b.modifiedAt ? " · modified " + b.modifiedAt : "");
+  renderPronunciations(b);
+}
+function renderPreview(){
+  var b = activeBrief(); if (!b) return;
+  var pkg = compilePackage(b);
+  $("pkgStyle").textContent = pkg.styleInput || "(empty — engine will guess)";
+  $("pkgLyrics").textContent = pkg.lyrics || "(empty)";
+  $("pkgParams").textContent = parameterLines(pkg);
+  $("pkgJson").textContent = JSON.stringify(pkg, null, 2);
+  var notes = pkg.losses.map(function(w){return '<div class="warn loss">' + escapeHtml(w) + "</div>";})
+    .concat(pkg.warnings.map(function(w){return '<div class="warn">' + escapeHtml(w) + "</div>";}));
+  $("pkgWarnings").innerHTML = notes.length ? notes.join("") : '<div class="ok">✅ Compile clean — nothing dropped, nothing guessed invisibly.</div>';
+  $("precedenceHint").textContent = pkg.styleSource === "caption" ? "▶ Caption is the style input (tags ignored by engine)."
+    : pkg.styleSource === "tags" ? "▶ Tags are the style input (caption empty)." : "⚠️ No style input yet.";
+  $("captionCount").textContent = "(" + b.style.caption.length + " chars — sparse = freedom, detailed = constraint)";
+  /* syllables + outline */
+  var lines = b.lyricsDisplay.split("\n");
+  $("sylOut").innerHTML = lines.map(function(l){
+    if (!l.trim()) return "";
+    if (isTagLine(l)) return escapeHtml(l);
+    var n = countSyllables(l);
+    var cls = (n < 6 || n > 10) ? ' class="out"' : "";
+    return "<span" + cls + ">" + n + " · " + escapeHtml(l) + "</span>";
+  }).filter(Boolean).join("\n");
+  var sections = parseStructure(b.lyricsDisplay);
+  $("outlineOut").textContent = sections.map(function(s){ return s.tag + " (" + s.lines.length + " lines)"; }).join("\n") || "(no sections yet)";
+  var sungLines = lines.filter(function(l){return l.trim() && !isTagLine(l);}).length;
+  $("lyricStats").textContent = sungLines + " sung lines · " + sections.length + " sections · est. " +
+    estimateDurationSeconds(b.lyricsDisplay, b.bpm) + "s at " + (b.bpm||120) + " BPM" +
+    (b.durationSeconds ? " vs target " + b.durationSeconds + "s" : "");
+}
+function renderAll(){ renderBriefList(); renderEditor(); renderPreview(); }
+var saveTimer = null;
+function commit(reason){
+  var b = activeBrief(); if (!b) return;
+  touchBrief(b);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){ saveLibrary(reason || "autosave"); renderBriefList(); }, 400);
+  renderPreview();
+}
+function wire(){
+  FIELDS.forEach(function(f){
+    $(f[0]).addEventListener("input", function(){ var b = activeBrief(); if (!b) return; f[2](b, $(f[0]).value); commit("autosave"); });
+  });
+  $("fInstrumental").addEventListener("change", function(){ activeBrief().instrumental = $("fInstrumental").checked; commit("instrumental toggled"); });
+  function tagButtons(elId, tags){
+    $(elId).innerHTML = tags.map(function(t){ return '<button data-tag="' + t + '" title="Insert [' + t + '] at cursor">[' + t + "]</button>"; }).join("");
+    Array.prototype.forEach.call($(elId).querySelectorAll("[data-tag]"), function(btn){
+      btn.addEventListener("click", function(){
+        var ta = $("fLyricsDisplay");
+        var r = insertTag(ta.value, ta.selectionStart, btn.getAttribute("data-tag"));
+        ta.value = r.text; activeBrief().lyricsDisplay = r.text;
+        ta.focus(); ta.setSelectionRange(r.cursor, r.cursor);
+        commit("tag inserted"); logStatus("🏷 Inserted [" + btn.getAttribute("data-tag") + "]");
+      });
+    });
+  }
+  tagButtons("structTags", STRUCTURE_TAGS);
+  tagButtons("vocalTags", VOCAL_TAGS);
+  document.addEventListener("keydown", function(e){
+    if (!(e.ctrlKey || e.metaKey) || document.activeElement !== $("fLyricsDisplay")) return;
+    var map = {v:"Verse", c:"Chorus", b:"Bridge", i:"Intro", o:"Outro"};
+    var tag = map[String(e.key).toLowerCase()];
+    if (tag){ e.preventDefault();
+      var ta = $("fLyricsDisplay"), r = insertTag(ta.value, ta.selectionStart, tag);
+      ta.value = r.text; activeBrief().lyricsDisplay = r.text; ta.setSelectionRange(r.cursor, r.cursor); commit("tag inserted");
+    }
+  });
+  $("regenSungBtn").addEventListener("click", function(){
+    var b = activeBrief();
+    var next = applyPronunciations(b.lyricsDisplay, b.pronunciations);
+    if (next === b.lyricsSung){ logStatus("↻ Sung lyrics already match display + pronunciations — unchanged."); return; }
+    if (!confirm("Regenerate sung lyrics from display?\n\nCurrent sung lyrics will be replaced. Display lyrics are untouched.")){
+      logStatus("↻ Regenerate cancelled — sung lyrics unchanged."); return;
+    }
+    var res = automatedLyricsEdit(b, next);
+    if (!res.ok){ logStatus(res.reason); alert(res.reason); return; }
+    $("fLyricsSung").value = b.lyricsSung; commit("sung regenerated");
+    logStatus("↻ Sung lyrics regenerated from display + pronunciations.");
+  });
+  $("pronAddBtn").addEventListener("click", function(){
+    var b = activeBrief(), k = "word" + (Object.keys(b.pronunciations).length + 1);
+    b.pronunciations[k] = ""; renderPronunciations(b);
+    logStatus("🗣 Pronunciation row added — edit written/sung forms.");
+  });
+  $("newBtn").addEventListener("click", function(){
+    var b = newBrief("Untitled song");
+    b.lyricsDisplay = "[Verse 1]\n\n[Chorus]\n";
+    library.briefs.unshift(b); library.activeId = b.briefId;
+    renderAll(); saveLibrary("new brief"); logStatus("➕ New brief created.");
+  });
+  $("dupBtn").addEventListener("click", function(){
+    var src = activeBrief(); if (!src) return;
+    var copy = normalizeBrief(JSON.parse(JSON.stringify(src)));
+    copy.briefId = "brief-" + Date.now().toString(36) + "-" + contentHash(String(Math.random()));
+    copy.title = src.title + " (copy)"; copy.briefVersion = 1; copy.goldKey = null;
+    copy.createdAt = copy.modifiedAt = new Date().toISOString(); copy.contentHash = briefHash(copy);
+    library.briefs.unshift(copy); library.activeId = copy.briefId;
+    renderAll(); saveLibrary("brief duplicated"); logStatus("⧉ Duplicated “" + src.title + "”.");
+  });
+  $("delBtn").addEventListener("click", function(){
+    var b = activeBrief(); if (!b) return;
+    $("deleteText").textContent = "Delete “" + b.title + "” (v" + b.briefVersion + ")?";
+    $("deleteConfirm").value = ""; $("deleteDialog").showModal();
+  });
+  $("deleteCancel").addEventListener("click", function(){ $("deleteDialog").close(); logStatus("🗑 Delete cancelled."); });
+  $("deleteDo").addEventListener("click", function(){
+    if ($("deleteConfirm").value !== "DELETE"){ logStatus("⛔ Delete refused — typed confirmation did not match."); return; }
+    var b = activeBrief();
+    library.briefs = library.briefs.filter(function(x){ return x.briefId !== b.briefId; });
+    if (!library.briefs.length) library.briefs = [newBrief("Untitled song")];
+    library.activeId = library.briefs[0].briefId;
+    $("deleteDialog").close(); renderAll(); saveLibrary("brief deleted");
+    logStatus("🗑 Deleted “" + b.title + "”.");
+  });
+  $("densityBtn").addEventListener("click", function(){
+    library.density = library.density === "compact" ? "comfortable" : "compact";
+    applyDensity(); saveLibrary("density " + library.density);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function(btn){
+    btn.addEventListener("click", function(){
+      var text = $(btn.getAttribute("data-copy")).textContent;
+      function done(){ logStatus("📋 Copied " + btn.getAttribute("data-copy") + " (" + text.length + " chars)."); }
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        navigator.clipboard.writeText(text).then(done, function(e){ logStatus("⛔ Copy failed: " + e.message); });
+      else logStatus("⛔ Clipboard unavailable in this browser context — select the block and copy manually.");
+    });
+  });
+  $("exportBtn").addEventListener("click", function(){
+    var b = activeBrief(); touchBrief(b);
+    var blob = new Blob([JSON.stringify(b, null, 2)], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = b.title.replace(/[^\w-]+/g,"-").toLowerCase() + ".songbrief.json";
+    a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    logStatus("📤 Exported brief “" + b.title + "” v" + b.briefVersion + ".");
+  });
+  $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change", function(){
+    var file = $("importFile").files[0]; if (!file) return;
+    file.text().then(function(text){
+      try {
+        var imported = normalizeBrief(JSON.parse(text));
+        var existing = library.briefs.filter(function(x){ return x.briefId === imported.briefId; })[0];
+        if (existing && !confirm("A brief with this ID already exists (“" + existing.title + "”). Replace it with the import? Cancel keeps both as a copy."))
+          imported.briefId = imported.briefId + "-copy-" + contentHash(String(Math.random()));
+        library.briefs = library.briefs.filter(function(x){ return x.briefId !== imported.briefId; });
+        library.briefs.unshift(imported); library.activeId = imported.briefId;
+        renderAll(); saveLibrary("brief imported");
+        logStatus("📥 Imported “" + imported.title + "” (" + imported.structure.length + " sections).");
+      } catch(e){ logStatus("⛔ Import failed: " + e.message); alert("Import failed: " + e.message); }
+      $("importFile").value = "";
+    });
+  });
+}
+function applyDensity(){
+  document.body.classList.toggle("compact", library.density === "compact");
+  $("densityBtn").textContent = "☰ Density: " + library.density;
+}
+var AnansiComposer = {normalizeBrief:normalizeBrief, newBrief:newBrief, touchBrief:touchBrief,
+  compilePackage:compilePackage, countSyllables:countSyllables, parseStructure:parseStructure,
+  applyPronunciations:applyPronunciations, insertTag:insertTag, automatedLyricsEdit:automatedLyricsEdit,
+  regenerateSung:regenerateSung, estimateDurationSeconds:estimateDurationSeconds,
+  modifiedSinceCertified:modifiedSinceCertified, parameterLines:parameterLines,
+  STRUCTURE_TAGS:STRUCTURE_TAGS, VOCAL_TAGS:VOCAL_TAGS};
+if (typeof window !== "undefined") window.AnansiComposer = AnansiComposer;
+if (typeof document !== "undefined" && document.getElementById && document.getElementById("briefList")){
+  loadLibrary(); wire(); applyDensity(); renderAll();
+  logStatus("🎼 Composer ready — manual editor, no LLM or Booth required.");
+}
+</script>
+</body>
+</html>

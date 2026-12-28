@@ -1,0 +1,50 @@
+{
+  "schema": "anansi-composer/song-brief",
+  "schemaVersion": "0.1-draft",
+  "briefId": "storm-daughter-bakeoff",
+  "briefVersion": 1,
+  "title": "Storm Daughter of Hrafnsvík",
+  "subject": {
+    "type": "character",
+    "name": "Astrid Hrolfsdottir of Ravnhart"
+  },
+  "purpose": "character theme / modern Viking chant",
+  "singerPov": "third-person narrator/chorus singing about Astrid, call-and-response",
+  "mustInclude": [
+    "Hrafnsvík stands, she did not yield",
+    "final chorus variant: Raven-marked on battlefield"
+  ],
+  "mustAvoid": [
+    "metal",
+    "electric guitars",
+    "orchestral trailer",
+    "pop beat",
+    "invented vocals in intro/break/outro"
+  ],
+  "lyricsDisplay": "[intro]\n[verse]\nWind-wrought winter wrecked the cliffs so hard\nStorm bore the child with steel in her heart\nRaven-feather cradled where she lay\nFate spoke her name before she could say\n[verse]\nHrolf’s hand lifted hail-born daughter high\nLaughed at the sky dared the world to try\nFreydis whispered fury into flame\nMercy bound tight to her warrior’s frame\n[pre-chorus]\nBy scar and shield by storm and song\nThe raven’s call will echo strong\n[chorus]\nHrafnsvík stands she did not yield\nRaven-born with sword and shield\nAstrid Hrolfsdottir claims her name\nOath-sworn fire and fearless fame\n[verse]\nShield-wall shattered shore ran red and black\nIron sang loud through the storm’s attack\nShe stood forward where fear broke men\nDragged the fallen from death’s dark den\n[pre-chorus]\nBy scar and shield by storm and song\nThe raven’s call will echo strong\n[chorus]\nHrafnsvík stands she did not yield\nRaven-born with sword and shield\nAstrid Hrolfsdottir claims her name\nOath-sworn fire and fearless fame\n[break]\n[verse]\nFire met fury fjord held its breath\nRavnhart blood defied all death\nEnemies fled from laughing steel\nHrafnsvík lived her fate was sealed\n[bridge]\nNot Hrolf’s shadow not omen’s child\nScar-earned name and storm-wild will\nIf songs remember let them say\nShe bore the weight and saved the day\n[chorus]\nHrafnsvík stands she did not yield\nRaven-marked on battlefield\nAstrid of Ravnhart stands so tall\nHrafnsvík’s shieldmaiden through it all\n[outro]",
+  "lyricsSung": "[Intro]\n\n[Verse 1]\nWind-wrought winter wrecked the cliffs so hard,\nStorm bore the child with steel in her heart.\nRaven-feather cradled where she lay,\nFate spoke her name before she could say.\n\n[Verse 2]\nHrolf's hand lifted hail-born daughter high,\nLaughed at the sky, dared the world to try.\nFraydis whispered fury into flame,\nMercy bound tight to her warrior's frame.\n\n[Pre-Chorus]\nBy scar and shield, by storm and song,\nThe raven's call will echo strong.\n\n[Chorus]\nHravnsveek stands, she did not yield,\nRaven-born with sword and shield.\nAstrid Hrolfsdotter claims her name,\nOath-sworn fire and fearless fame.\n\n[Verse 3]\nShield-wall shattered, shore ran red and black,\nIron sang loud through the storm's attack.\nShe stood forward where fear broke men,\nDragged the fallen from death's dark den.\n\n[Pre-Chorus]\nBy scar and shield, by storm and song,\nThe raven's call will echo strong.\n\n[Chorus]\nHravnsveek stands, she did not yield,\nRaven-born with sword and shield.\nAstrid Hrolfsdotter claims her name,\nOath-sworn fire and fearless fame.\n\n[Break]\n\n[Verse 4]\nFire met fury, fjord held its breath,\nRavnhart blood defied all death.\nEnemies fled from laughing steel,\nHravnsveek lived, her fate was sealed.\n\n[Bridge]\nNot Hrolf's shadow, not omen's child,\nScar-earned name and storm-wild will.\nIf songs remember, let them say,\nShe bore the weight and saved the day.\n\n[Chorus]\nHravnsveek stands, she did not yield,\nRaven-marked on battlefield.\nAstrid of Ravnhart stands so tall,\nHravnsveek's shieldmaiden through it all.\n\n[Outro]",
+  "pronunciations": {
+    "Hrafnsvík": "Hravnsveek (to confirm)",
+    "Freydis": "Fraydis",
+    "Hrolfsdottir": "Hrolfsdotter"
+  },
+  "style": {
+    "recipe": "Viking Chant",
+    "aceTags": "modern Viking chant, Old Norse style poem, low group vocals, call and response, frame drum, deep drone, tagelharpa, throat singing textures, sparse modal melody, large natural reverb, slow, solemn, powerful, not metal, no electric guitars, not orchestral trailer, no pop beat",
+    "yue2Style": "English lyrics with Old Norse names, modern Viking chant, 72 BPM, low group vocals with call and response, frame drum, deep drone, tagelharpa, throat singing textures, sparse modal melody, large natural reverb, slow, solemn and powerful, not metal, no electric guitars, not orchestral trailer music, no pop beat"
+  },
+  "vocalDirection": "low group vocals, call and response",
+  "bpm": 72,
+  "timeSignature": 4,
+  "durationSeconds": 270,
+  "language": "en",
+  "preferredBoothEngine": null,
+  "auditDecisions": [
+    "Empty intro/break/outro are intentional drum/drone space",
+    "Final chorus variant is intentional escalation, do not normalize"
+  ],
+  "provenance": {
+    "source": "Bradley poem supplied 2026-12-13; Mureka reference song Dec 2025",
+    "licenseNote": "primary goal non-commercial hobby use"
+  }
+}

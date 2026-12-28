@@ -19,7 +19,17 @@ render later in The Booth).
 
 ## Status
 
-Spec draft, Dec 27, 2026 — brainstorm/spec, not locked. Nothing built yet.
+Spec draft, Dec 27, 2026 — brainstorm/spec, not locked.
 See [docs/SPEC.md](docs/SPEC.md) for the full basic specification,
-including slices 0–6 with acceptance tests. Slice 0 is a no-code bakeoff
-gate before any build.
+including slices 0–6 with acceptance tests.
+
+**Slice 1 built locally (Dec 27, 2026):** single-file `index.html` manual
+editor — Song Profile form, lyrics editor with structure/vocal tag-insert
+buttons and per-line syllable counter, style caption/tags with stated
+precedence, negative-style folding, pronunciation dictionary, dedicated
+render parameters (BPM/key/time/duration/language/instrumental), live
+ACE-Step prompt-package preview with copy blocks + package JSON, Songbook
+list, autosave (localStorage + IndexedDB mirror), brief import/export JSON,
+typed-DELETE confirmation, density toggle, durable status log. Manual-only:
+no LLM or Booth required. Tests: `node tests/slice1-editor.test.js`
+(bakeoff brief fixtures in `tests/fixtures/`).
