@@ -49,6 +49,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <button id="importBtn" title="Import a Song Brief JSON file">📥 Import brief</button>
   <input type="file" id="importFile" accept=".json,application/json" hidden>
   <button id="exportBtn" title="Export current brief as JSON">📤 Export brief</button>
+  <button id="exportLibBtn" title="Export whole Songbook library (slim, no endpoints/keys)">📚 Export library</button>
+  <button id="auditBtn" title="Deterministic audit of current brief">🩺 Audit brief</button>
   <button id="newBtn" class="primary" title="Create a new Song Brief">➕ New brief</button>
 </header>
 <main>
@@ -789,7 +791,32 @@ function wire(){
   document.querySelectorAll("[data-mc-tab]").forEach(function(btn){
     btn.addEventListener("click",function(){setMcTab(btn.getAttribute("data-mc-tab"));});});
   setMcTab((function(){try{var t=localStorage.getItem("anansi-composer-mc-tab");return t&&t!=="all"?t:"brief";}catch(e){return "brief";}})());
-  $("exportBtn").addEventListener("click", function(){
+  function auditBrief(b){
+  var out=[];function flag(icon,msg){out.push(icon+" "+msg);}
+  if(!b.title||b.title==="Untitled song")flag("⚠","Title missing/default");
+  if(!(b.style&&b.style.caption)&&!(b.style&&b.style.tags))flag("⚠","No style caption or tags — ACE gets no direction");
+  if(!b.music||!b.music.bpm)flag("⚠","BPM not set");
+  if(!b.music||!b.music.keyScale)flag("○","Key/scale not set (engine will choose)");
+  if(!b.instrumental&&!(b.lyricsDisplay||"").replace(/\[[^\]]+\]/g,"").trim())flag("⚠","No lyrics and not instrumental");
+  if(b.instrumental&&(b.lyricsDisplay||"").replace(/\[[^\]]+\]/g,"").trim())flag("○","Instrumental with lyrics present — lyrics stripped at compile");
+  if(b.toolSelection&&b.toolSelection.entryId==="ace-step-1.5-guest-key")flag("○","Guest-key entry selected — Transport issuance pending");
+  if(!out.length)flag("✓","Audit clean — ready to compile");
+  return out;
+}
+$("auditBtn").addEventListener("click",function(){
+  var b=activeBrief();if(!b)return;
+  auditBrief(b).forEach(function(l){logStatus("🩺 Audit: "+l);});
+});
+$("exportLibBtn").addEventListener("click",function(){
+  var slim=JSON.parse(JSON.stringify(library));
+  slim.briefs.forEach(function(b){if(b.toolSelection)b.toolSelection.endpoint="";});
+  var pkg={schema:"anansi-composer-library",version:1,exportedAt:new Date().toISOString(),library:slim};
+  var blob=new Blob([JSON.stringify(pkg,null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="anansi-composer-library.json";a.click();URL.revokeObjectURL(a.href);
+  logStatus("📚 Library exported ("+slim.briefs.length+" briefs, endpoints stripped)");
+});
+$("exportBtn").addEventListener("click", function(){
     var b = activeBrief(); touchBrief(b);
     var exportBrief=JSON.parse(JSON.stringify(b));
     if(exportBrief.toolSelection)exportBrief.toolSelection.endpoint="";
