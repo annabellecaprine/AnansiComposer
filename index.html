@@ -31,14 +31,14 @@ pre.pkg{white-space:pre-wrap;word-break:break-word;background:#14101d;border:1px
 .warn{border-left:4px solid var(--accent);padding:6px 9px;margin:6px 0;background:#2b2113;font-size:13px}
 .loss{border-left-color:var(--danger);background:#2d1815}
 .ok{border-left:4px solid var(--accent2);padding:6px 9px;margin:6px 0;background:#12291f;font-size:13px}
-#statusLog{font-size:12px;color:var(--muted);max-height:150px;overflow:auto}
+#statusLog{font-size:12px;color:var(--muted);max-height:64px;overflow:auto}
 #statusLog div{padding:2px 0;border-bottom:1px dotted var(--border)}
 .syl{font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;white-space:pre-wrap;max-height:180px;overflow:auto}
 .syl .out{color:var(--accent)} .hint{font-size:12px;color:var(--muted)}
 .pronRow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--danger);border-radius:var(--radius);max-width:420px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
-.mc-nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.mc-nav button[aria-selected="true"]{font-weight:700;text-decoration:underline}.mc-hidden{display:none!important}
+.mc-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0;grid-column:1/-1;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}.mc-nav button[aria-selected="true"]{font-weight:700;text-decoration:underline}.mc-hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -173,7 +173,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <label>Dedicated parameters <button data-copy="pkgParams" title="Copy parameter list">📋 Copy</button></label>
       <pre class="pkg" id="pkgParams"></pre>
       <label>Package JSON <button data-copy="pkgJson" title="Copy package JSON">📋 Copy</button></label>
-      <pre class="pkg" id="pkgJson"></pre>
+      <details><summary>Package JSON</summary><pre class="pkg" id="pkgJson"></pre></details>
       <h3>🎙 Booth generation</h3>
       <label for="boothUrl">Booth courier URL (local only)</label>
       <input id="boothUrl" placeholder="http://127.0.0.1:8766">
@@ -744,7 +744,7 @@ function wire(){
       sec.classList.toggle("mc-hidden",!show);});}
   document.querySelectorAll("[data-mc-tab]").forEach(function(btn){
     btn.addEventListener("click",function(){setMcTab(btn.getAttribute("data-mc-tab"));});});
-  setMcTab((function(){try{return localStorage.getItem("anansi-composer-mc-tab")||"brief";}catch(e){return "brief";}})());
+  setMcTab((function(){try{var t=localStorage.getItem("anansi-composer-mc-tab");return t&&t!=="all"?t:"brief";}catch(e){return "brief";}})());
   $("exportBtn").addEventListener("click", function(){
     var b = activeBrief(); touchBrief(b);
     var exportBrief=JSON.parse(JSON.stringify(b));
