@@ -38,6 +38,7 @@ pre.pkg{white-space:pre-wrap;word-break:break-word;background:#14101d;border:1px
 .pronRow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--danger);border-radius:var(--radius);max-width:420px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
+.mc-nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.mc-nav button[aria-selected="true"]{font-weight:700;text-decoration:underline}.mc-hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -51,16 +52,25 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <button id="newBtn" class="primary" title="Create a new Song Brief">➕ New brief</button>
 </header>
 <main>
+<nav class="mc-nav" aria-label="Composer Mission Control">
+<button data-mc-tab="songbook">📚 Songbook</button>
+<button data-mc-tab="brief">🎵 Brief</button>
+<button data-mc-tab="lyrics">✍️ Lyrics</button>
+<button data-mc-tab="style">🎚 Style</button>
+<button data-mc-tab="booth">🎙 Booth</button>
+<button data-mc-tab="package">📦 Package</button>
+<button data-mc-tab="all">🧭 All</button>
+</nav>
   <aside>
-    <section class="panel"><h2>📚 Songbook</h2><div id="briefList"></div>
+    <section class="panel" data-mc-section="songbook"><h2>📚 Songbook</h2><div id="briefList"></div>
       <button id="dupBtn" title="Duplicate current brief">⧉ Duplicate</button>
       <button id="delBtn" class="danger" title="Delete current brief (typed confirmation)">🗑 Delete</button>
     </section>
-    <section class="panel"><h2>🧾 Status log</h2><div id="statusLog" aria-live="polite"></div></section>
+    <section class="panel" data-mc-section="status"><h2>🧾 Status log</h2><div id="statusLog" aria-live="polite"></div></section>
   </aside>
 
   <div id="editorCol">
-    <section class="panel"><h2>🎵 Song Profile</h2>
+    <section class="panel" data-mc-section="brief"><h2>🎵 Song Profile</h2>
       <label for="fTitle">Title</label><input id="fTitle">
       <div class="row">
         <div><label for="fSubjectType">Subject type</label>
@@ -79,7 +89,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <p class="hint" id="metaLine"></p>
     </section>
 
-    <section class="panel"><h2>✍️ Lyrics</h2>
+    <section class="panel" data-mc-section="lyrics"><h2>✍️ Lyrics</h2>
       <label for="fLock">Lyrics lock (locked = no automated path may modify)</label>
       <select id="fLock"><option value="open">🔓 Open</option><option value="assisted">🤝 Assisted (proposals only)</option><option value="locked">🔒 Locked</option></select>
       <label>Insert structure tag at cursor (display lyrics)</label>
@@ -98,13 +108,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button id="regenSungBtn" title="Regenerate sung lyrics from display + pronunciations (shows diff, asks first)">↻ Regenerate sung from display</button>
     </section>
 
-    <section class="panel"><h2>🗣 Pronunciations</h2>
+    <section class="panel" data-mc-section="lyrics"><h2>🗣 Pronunciations</h2>
       <p class="hint">Written form → sung respelling. Applied in sung lyrics only; display keeps true spelling.</p>
       <div id="pronRows"></div>
       <button id="pronAddBtn" title="Add pronunciation row">➕ Add pronunciation</button>
     </section>
 
-    <section class="panel"><h2>🎚 Style</h2>
+    <section class="panel" data-mc-section="style"><h2>🎚 Style</h2>
       <label for="fRecipe">Recipe name (optional)</label><input id="fRecipe">
       <label for="fCaption">Style caption — primary ACE-Step input <span id="captionCount"></span></label>
       <textarea id="fCaption" rows="3" placeholder="Genre, lead instruments, vocal type and energy, mood — like a brief for a session player"></textarea>
@@ -119,7 +129,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       </div>
     </section>
 
-    <section class="panel"><h2>🎙 Booth tool selection</h2>
+    <section class="panel" data-mc-section="booth"><h2>🎙 Booth tool selection</h2>
       <p class="hint">Exact entry, no silent substitution. Precedence: job &gt; brief pin &gt; task default &gt; suite default. Endpoint/key stay local, never in brief export.</p>
       <label for="fToolEntry">Tool / engine entry</label>
       <select id="fToolEntry">
@@ -135,7 +145,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       </div>
       <p class="hint" id="toolSelectionHint"></p>
     </section>
-    <section class="panel"><h2>⚙️ Render parameters (dedicated fields, not caption prose)</h2>
+    <section class="panel" data-mc-section="booth"><h2>⚙️ Render parameters (dedicated fields, not caption prose)</h2>
       <div class="row3">
         <div><label for="fBpm">BPM (blank = engine decides)</label><input id="fBpm" type="number" min="30" max="300"></div>
         <div><label for="fKey">Key / scale</label><input id="fKey" placeholder="auto or C major"></div>
@@ -154,7 +164,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
 
   <div id="previewCol">
-    <section class="panel"><h2>📦 ACE-Step prompt package (live compile)</h2>
+    <section class="panel" data-mc-section="package"><h2>📦 ACE-Step prompt package (live compile)</h2>
       <div id="pkgWarnings"></div>
       <label>Style input <button data-copy="pkgStyle" title="Copy style input">📋 Copy</button></label>
       <pre class="pkg" id="pkgStyle"></pre>
@@ -724,6 +734,17 @@ function wire(){
       if(n>=900)throw new Error("Booth polling timed out; job may still finish on Titan.");
       return new Promise(function(resolve){setTimeout(resolve,1000);}).then(function(){return pollBoothJob(jobId,n+1);});});}
   function bSafeName(){return activeBrief().title.replace(/[^\w-]+/g,"-").toLowerCase();}
+  function setMcTab(tab){
+    try{localStorage.setItem("anansi-composer-mc-tab",tab);}catch(e){}
+    document.querySelectorAll("[data-mc-tab]").forEach(function(btn){
+      btn.setAttribute("aria-selected",btn.getAttribute("data-mc-tab")===tab?"true":"false");});
+    document.querySelectorAll("[data-mc-section]").forEach(function(sec){
+      var t=sec.getAttribute("data-mc-section");
+      var show=tab==="all"||t===tab||t==="status";
+      sec.classList.toggle("mc-hidden",!show);});}
+  document.querySelectorAll("[data-mc-tab]").forEach(function(btn){
+    btn.addEventListener("click",function(){setMcTab(btn.getAttribute("data-mc-tab"));});});
+  setMcTab((function(){try{return localStorage.getItem("anansi-composer-mc-tab")||"brief";}catch(e){return "brief";}})());
   $("exportBtn").addEventListener("click", function(){
     var b = activeBrief(); touchBrief(b);
     var exportBrief=JSON.parse(JSON.stringify(b));
