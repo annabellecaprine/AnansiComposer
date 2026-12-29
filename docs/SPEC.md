@@ -778,3 +778,11 @@ suggestions (character → song stub, song → bio exhibit).
 
 *Brainstorm/spec draft. Nothing in this document is locked until Bradley
 locks it.*
+
+## Future feature (parked 2026-12-29, not priority)
+
+**Manual Composer tab** — sheet-music writer that maps notation to lyrics,
+for musicians like Bradley's dad who write by hand/staff rather than brief.
+Saved for thought later; no design locked. Likely: staff entry, lyric
+underlay per note/syllable, export MusicXML/MIDI, optional bridge to Song
+Brief (melody as reference for ACE) without requiring it.
