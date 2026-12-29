@@ -54,6 +54,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <main>
 <nav class="mc-nav" aria-label="Composer Mission Control">
 <button data-mc-tab="songbook">📚 Songbook</button>
+<button data-mc-tab="jukebox">🎵 Jukebox</button>
 <button data-mc-tab="brief">🎵 Brief</button>
 <button data-mc-tab="lyrics">✍️ Lyrics</button>
 <button data-mc-tab="style">🎚 Style</button>
@@ -67,7 +68,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button id="delBtn" class="danger" title="Delete current brief (typed confirmation)">🗑 Delete</button>
     </section>
     <section class="panel" data-mc-section="status"><h2>🧾 Status log</h2><div id="statusLog" aria-live="polite"></div></section>
-  </aside>
+  <section class="panel" data-mc-section="jukebox"><h2>🎵 Jukebox</h2>
+<p class="hint">Anchor to your songs directory. Anything audio in there appears here; Booth takes save there.</p>
+<p><button id="jukeboxPickBtn">📁 Choose songs directory</button>
+<button id="jukeboxRefreshBtn">↻ Refresh</button></p>
+<p class="hint" id="jukeboxStatus" role="status">No directory anchored yet (Chrome/Edge).</p>
+<div id="jukeboxList"></div>
+</section>
+</aside>
 
   <div id="editorCol">
     <section class="panel" data-mc-section="brief"><h2>🎵 Song Profile</h2>
@@ -726,14 +734,51 @@ function wire(){
           $("boothTakes").innerHTML='<div class="panel"><strong>🎧 Take ready</strong> '+
             '<span class="hint">'+take.fileSize+' bytes · seed '+(body.provenance.seed==null?"random":body.provenance.seed)+'</span>'+
             '<p><audio controls src="'+url+'"></audio></p>'+
-            '<p><a href="'+url+'" download="'+bSafeName()+'-take.mp3">⬇ Download take MP3</a></p>'+
+             '<p><a href="'+url+'" download="'+bSafeName()+'-take.mp3">⬇ Download take MP3</a> '+
+            '<button id="boothSaveJukeboxBtn">🎵 Save to Jukebox directory</button></p>'+
             '<details><summary>Provenance</summary><pre class="pkg">'+escapeHtml(JSON.stringify(body.provenance,null,2))+'</pre></details></div>';
-          $("boothStatus").textContent="✓ Take ready — listen, download, or generate another.";
+          $("boothStatus").textContent="✓ Take ready — listen, download, save to Jukebox, or generate another.";
+          var saveBtn=$("boothSaveJukeboxBtn");
+          if(saveBtn)saveBtn.addEventListener("click",async function(){
+            var dir=window.__anansiJukeboxDir&&window.__anansiJukeboxDir();
+            if(!dir){$("boothStatus").textContent="⚠️ Anchor Jukebox directory first (Jukebox tab).";return;}
+            try{var fh=await dir.getFileHandle(bSafeName()+"-take.mp3",{create:true});
+              var w=await fh.createWritable();await w.write(blob);await w.close();
+              $("boothStatus").textContent="✓ Saved to Jukebox: "+dir.name;
+              logStatus("🎵 Take saved to Jukebox directory "+dir.name);
+            }catch(e){$("boothStatus").textContent="✕ Jukebox save failed: "+e.message;}});
           logStatus("Booth take ready for "+activeBrief().title);});}
       if(body.state==="failed")throw new Error(body.error?body.error.message:"Booth job failed");
       if(n>=900)throw new Error("Booth polling timed out; job may still finish on Titan.");
       return new Promise(function(resolve){setTimeout(resolve,1000);}).then(function(){return pollBoothJob(jobId,n+1);});});}
   function bSafeName(){return activeBrief().title.replace(/[^\w-]+/g,"-").toLowerCase();}
+  var jukeboxDir=null;
+  function jukeboxAudio(name){return /\.(mp3|wav|ogg|m4a|flac)$/i.test(name);}
+  function renderJukebox(){
+    if(!jukeboxDir){$("jukeboxStatus").textContent="No directory anchored yet (Chrome/Edge).";return;}
+    $("jukeboxStatus").textContent="🎵 Anchored: "+jukeboxDir.name;
+    var rows=[];
+    (async function(){
+      for await (var entry of jukeboxDir.values()){
+        if(entry.kind==="file"&&jukeboxAudio(entry.name))rows.push(entry);}
+      rows.sort(function(a,b){return a.name.localeCompare(b.name);});
+      $("jukeboxList").innerHTML=rows.length?rows.map(function(e,i){
+        return '<div class="briefItem"><div class="t">🎧 '+escapeHtml(e.name)+'</div>'+
+        '<p><button data-jukebox-play="'+i+'">▶ Play</button></p><div data-jukebox-slot="'+i+'"></div></div>';}).join("")
+        :'<p class="hint">No audio files in this directory yet.</p>';
+      document.querySelectorAll("[data-jukebox-play]").forEach(function(btn){
+        btn.addEventListener("click",async function(){
+          var entry=rows[Number(btn.getAttribute("data-jukebox-play"))];
+          var file=await entry.getFile(),url=URL.createObjectURL(file);
+          document.querySelector('[data-jukebox-slot="'+btn.getAttribute("data-jukebox-play")+'"]').innerHTML=
+            '<audio controls autoplay src="'+url+'"></audio>';});});
+    })().catch(function(e){$("jukeboxStatus").textContent="✕ Jukebox read failed: "+e.message;});}
+  $("jukeboxPickBtn").addEventListener("click",async function(){
+    if(!window.showDirectoryPicker){$("jukeboxStatus").textContent="✕ Directory picker needs Chrome/Edge.";return;}
+    try{jukeboxDir=await window.showDirectoryPicker();renderJukebox();logStatus("🎵 Jukebox anchored: "+jukeboxDir.name);}
+    catch(e){if(e.name!=="AbortError")$("jukeboxStatus").textContent="✕ "+e.message;}});
+  $("jukeboxRefreshBtn").addEventListener("click",renderJukebox);
+  window.__anansiJukeboxDir=function(){return jukeboxDir;};
   function setMcTab(tab){
     try{localStorage.setItem("anansi-composer-mc-tab",tab);}catch(e){}
     document.querySelectorAll("[data-mc-tab]").forEach(function(btn){
