@@ -76,7 +76,7 @@ function createBoothCourier(options){
     if(adapter==='comfy'){
      const submit=await fetchFn(comfyUrl+'/prompt',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({prompt:built.workflow,client_id:'anansi-composer-booth'})});
-     if(!submit.ok){record.state='failed';record.error={code:'engine-offline',message:'ComfyUI submit failed '+submit.status,retryable:true};}
+     if(!submit.ok){const detail=await submit.text();record.state='failed';record.error={code:'engine-error',message:'ComfyUI submit failed '+submit.status+': '+detail.slice(0,1000),retryable:true};}
      else{const body=await submit.json();record.promptId=body.prompt_id;record.adapterJobRef=body.prompt_id;}}
     return sendJson(res,202,publicJob(record));}
    const m=url.pathname.match(/^\/v1\/jobs\/([^/]+)(?:\/takes\/([^/]+)\/content)?$/);
