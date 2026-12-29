@@ -132,3 +132,15 @@ test("manual-only: full compile with no LLM, no Booth, empty brief warns", () =>
 });
 
 console.log("\n" + passed + " tests passed");
+
+test("ACE tool selection exact entry, precedence, seed, endpoint local-only in package", () => {
+  const b = AC.normalizeBrief({title:"T", toolSelection:{entryId:"ace-step-1.5-comfyui",modelTier:"turbo",seed:42,endpoint:"http://127.0.0.1:8188"}});
+  const pkg = AC.compilePackage(b);
+  assert.strictEqual(pkg.toolSelection.entryId,"ace-step-1.5-comfyui");
+  assert.strictEqual(pkg.toolSelection.source,"brief pin");
+  assert.strictEqual(pkg.parameters.seed.value,42);
+  assert(!JSON.stringify(pkg).includes("127.0.0.1"),"endpoint not in package");
+  assert.strictEqual(AC.resolveToolSelection(b,{jobEntryId:"ace-step-1.5-manual-package"}).source,"job");
+  assert(AC.resolveToolSelection({toolSelection:{entryId:"nope"}}).error.includes("no substitution"));
+});
+console.log("tool selection ok");

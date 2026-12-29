@@ -119,6 +119,22 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       </div>
     </section>
 
+    <section class="panel"><h2>🎙 Booth tool selection</h2>
+      <p class="hint">Exact entry, no silent substitution. Precedence: job &gt; brief pin &gt; task default &gt; suite default. Endpoint/key stay local, never in brief export.</p>
+      <label for="fToolEntry">Tool / engine entry</label>
+      <select id="fToolEntry">
+        <option value="ace-step-1.5-local-rest">ACE-Step 1.5 — local REST (Titan)</option>
+        <option value="ace-step-1.5-comfyui">ACE-Step 1.5 — ComfyUI workflow</option>
+        <option value="ace-step-1.5-manual-package">ACE-Step 1.5 — manual copy package</option>
+        <option value="ace-step-1.5-guest-key">ACE-Step 1.5 — guest key host (later)</option>
+      </select>
+      <div class="row3">
+        <div><label for="fModelTier">Model tier</label><select id="fModelTier"><option value="auto">engine decides</option><option value="turbo">Turbo</option><option value="xl">XL</option></select></div>
+        <div><label for="fSeed">Seed (blank = random per take)</label><input id="fSeed" type="number" min="0"></div>
+        <div><label for="fEndpoint">Endpoint (local only)</label><input id="fEndpoint" placeholder="http://127.0.0.1:8001"></div>
+      </div>
+      <p class="hint" id="toolSelectionHint"></p>
+    </section>
     <section class="panel"><h2>⚙️ Render parameters (dedicated fields, not caption prose)</h2>
       <div class="row3">
         <div><label for="fBpm">BPM (blank = engine decides)</label><input id="fBpm" type="number" min="30" max="300"></div>
@@ -214,6 +230,11 @@ function normalizeBrief(raw){
     language: String(raw.language || "en"),
     instrumental: !!raw.instrumental,
     preferredEngine: raw.preferredEngine || raw.preferredBoothEngine || null,
+    toolSelection: (raw.toolSelection&&typeof raw.toolSelection==="object")?{
+      entryId:String(raw.toolSelection.entryId||"ace-step-1.5-local-rest"),
+      modelTier:String(raw.toolSelection.modelTier||"auto"),
+      seed:asNum(raw.toolSelection.seed),
+      endpoint:String(raw.toolSelection.endpoint||"")}:{entryId:"ace-step-1.5-local-rest",modelTier:"auto",seed:null,endpoint:""},
     takesWanted: asNum(raw.takesWanted) || 4,
     renderNotes: String(raw.renderNotes || ""),
     auditDecisions: Array.isArray(raw.auditDecisions) ? raw.auditDecisions.slice() : [],
@@ -306,6 +327,21 @@ function estimateDurationSeconds(lyrics, bpm){
   return Math.round(lines.length * beatsPerLine * 60 / tempo);
 }
 
+var TOOL_REGISTRY={
+ "ace-step-1.5-local-rest":{id:"ace-step-1.5-local-rest",provider:"local",engine:"ACE-Step",model:"ACE-Step 1.5",workflow:"REST API",capability:"song.generate",needsEndpoint:true},
+ "ace-step-1.5-comfyui":{id:"ace-step-1.5-comfyui",provider:"local",engine:"ACE-Step",model:"ACE-Step 1.5",workflow:"ComfyUI",capability:"song.generate",needsEndpoint:true},
+ "ace-step-1.5-manual-package":{id:"ace-step-1.5-manual-package",provider:"manual",engine:"ACE-Step",model:"ACE-Step 1.5",workflow:"copy package",capability:"song.generate",needsEndpoint:false},
+ "ace-step-1.5-guest-key":{id:"ace-step-1.5-guest-key",provider:"guest-host",engine:"ACE-Step",model:"ACE-Step 1.5",workflow:"guest key courier",capability:"song.generate",needsEndpoint:true}};
+function resolveToolSelection(brief,options){
+ var o=options||{},b=brief||{};
+ var entryId=o.jobEntryId||(b.toolSelection&&b.toolSelection.entryId)||o.taskDefault||"ace-step-1.5-local-rest";
+ var source=o.jobEntryId?"job":(b.toolSelection&&b.toolSelection.entryId)?"brief pin":o.taskDefault?"task default":"suite default";
+ var entry=TOOL_REGISTRY[entryId]||null;
+ return {entry:entry,entryId:entryId,source:source,
+  modelTier:(b.toolSelection&&b.toolSelection.modelTier)||"auto",
+  seed:b.toolSelection?asNum(b.toolSelection.seed):null,
+  endpointLocalOnly:(b.toolSelection&&b.toolSelection.endpoint)||"",
+  error:entry?"":"Unknown exact tool entry "+entryId+" — no substitution made."};}
 function compilePackage(brief){
   var b = normalizeBrief(brief);
   var warnings = [], losses = [];
@@ -348,14 +384,24 @@ function compilePackage(brief){
     timeSignature:  {value:b.timeSignature, source:b.timeSignature!=null?"brief":"engine decides"},
     durationSeconds:{value:duration, source:duration!=null?"brief":"engine decides"},
     language:       {value:b.language||"en", source:"brief"},
-    instrumental:   {value:b.instrumental, source:"brief"}
+    instrumental:   {value:b.instrumental, source:"brief"},
+    seed:           {value:resolveToolSelection(b).seed, source:resolveToolSelection(b).seed!=null?"brief pin":"random per take"},
+    takesWanted:    {value:b.takesWanted, source:"brief"}
   };
   if (b.bpm == null) warnings.push("⚠️ BPM unset — engine decides tempo.");
   var est = estimateDurationSeconds(lyrics, b.bpm);
   if (duration && est && Math.abs(est-duration) > duration*0.5)
     warnings.push("⚠️ Lyric length estimates ~" + est + "s at " + (b.bpm||120) + " BPM vs target " + duration + "s.");
+  var selection=resolveToolSelection(b);
+  if(selection.error)losses.push("⛔ "+selection.error);
+  if(selection.entry&&selection.entry.needsEndpoint&&!selection.endpointLocalOnly)
+    warnings.push("⚠️ "+selection.entry.workflow+" selected but no local endpoint set — package still compiles for manual use.");
   return {
-    engine:"ace-step-1.5", briefId:b.briefId, briefVersion:b.briefVersion, title:b.title,
+    engine:"ace-step-1.5", toolSelection:{entryId:selection.entryId,source:selection.source,
+      provider:selection.entry?selection.entry.provider:null,
+      workflow:selection.entry?selection.entry.workflow:null,
+      modelTier:selection.modelTier,seed:selection.seed},
+    briefId:b.briefId, briefVersion:b.briefVersion, title:b.title,
     styleInput:styleInput, styleSource:styleSource, lyrics:lyrics,
     parameters:params, warnings:warnings, losses:losses,
     structure:parseStructure(lyrics).map(function(s){return s.tag;})
@@ -443,7 +489,11 @@ var FIELDS = [
   ["fDuration",function(b){return b.durationSeconds==null?"":b.durationSeconds;},function(b,v){b.durationSeconds=asNum(v);}],
   ["fLanguage",function(b){return b.language;},function(b,v){b.language=v||"en";}],
   ["fTakes",function(b){return b.takesWanted;},function(b,v){b.takesWanted=asNum(v)||4;}],
-  ["fRenderNotes",function(b){return b.renderNotes;},function(b,v){b.renderNotes=v;}]
+  ["fRenderNotes",function(b){return b.renderNotes;},function(b,v){b.renderNotes=v;}],
+  ["fToolEntry",function(b){return b.toolSelection.entryId;},function(b,v){b.toolSelection.entryId=v;}],
+  ["fModelTier",function(b){return b.toolSelection.modelTier;},function(b,v){b.toolSelection.modelTier=v;}],
+  ["fSeed",function(b){return b.toolSelection.seed==null?"":b.toolSelection.seed;},function(b,v){b.toolSelection.seed=asNum(v);}],
+  ["fEndpoint",function(b){return b.toolSelection.endpoint;},function(b,v){b.toolSelection.endpoint=v;}]
 ];
 function renderBriefList(){
   $("briefList").innerHTML = library.briefs.map(function(b){
@@ -505,6 +555,7 @@ function renderPreview(){
   $("pkgWarnings").innerHTML = notes.length ? notes.join("") : '<div class="ok">✅ Compile clean — nothing dropped, nothing guessed invisibly.</div>';
   $("precedenceHint").textContent = pkg.styleSource === "caption" ? "▶ Caption is the style input (tags ignored by engine)."
     : pkg.styleSource === "tags" ? "▶ Tags are the style input (caption empty)." : "⚠️ No style input yet.";
+  $("toolSelectionHint").textContent = "▶ Selected: " + pkg.toolSelection.entryId + " (" + pkg.toolSelection.source + ") · tier " + pkg.toolSelection.modelTier + " · seed " + (pkg.toolSelection.seed==null?"random per take":pkg.toolSelection.seed);
   $("captionCount").textContent = "(" + b.style.caption.length + " chars — sparse = freedom, detailed = constraint)";
   /* syllables + outline */
   var lines = b.lyricsDisplay.split("\n");
@@ -621,7 +672,9 @@ function wire(){
   });
   $("exportBtn").addEventListener("click", function(){
     var b = activeBrief(); touchBrief(b);
-    var blob = new Blob([JSON.stringify(b, null, 2)], {type:"application/json"});
+    var exportBrief=JSON.parse(JSON.stringify(b));
+    if(exportBrief.toolSelection)exportBrief.toolSelection.endpoint="";
+    var blob = new Blob([JSON.stringify(exportBrief, null, 2)], {type:"application/json"});
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = b.title.replace(/[^\w-]+/g,"-").toLowerCase() + ".songbrief.json";
@@ -654,7 +707,7 @@ var AnansiComposer = {normalizeBrief:normalizeBrief, newBrief:newBrief, touchBri
   compilePackage:compilePackage, countSyllables:countSyllables, parseStructure:parseStructure,
   applyPronunciations:applyPronunciations, insertTag:insertTag, automatedLyricsEdit:automatedLyricsEdit,
   regenerateSung:regenerateSung, estimateDurationSeconds:estimateDurationSeconds,
-  modifiedSinceCertified:modifiedSinceCertified, parameterLines:parameterLines,
+  modifiedSinceCertified:modifiedSinceCertified, parameterLines:parameterLines, TOOL_REGISTRY:TOOL_REGISTRY, resolveToolSelection:resolveToolSelection,
   STRUCTURE_TAGS:STRUCTURE_TAGS, VOCAL_TAGS:VOCAL_TAGS};
 if (typeof window !== "undefined") window.AnansiComposer = AnansiComposer;
 if (typeof document !== "undefined" && document.getElementById && document.getElementById("briefList")){
