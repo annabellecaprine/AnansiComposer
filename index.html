@@ -164,6 +164,15 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <pre class="pkg" id="pkgParams"></pre>
       <label>Package JSON <button data-copy="pkgJson" title="Copy package JSON">📋 Copy</button></label>
       <pre class="pkg" id="pkgJson"></pre>
+      <h3>🎙 Booth generation</h3>
+      <label for="boothUrl">Booth courier URL (local only)</label>
+      <input id="boothUrl" placeholder="http://127.0.0.1:8766">
+      <label for="boothToken">Pairing token (local only, never exported)</label>
+      <input id="boothToken" type="password" autocomplete="off" placeholder="mock-local">
+      <p><button id="boothGenerateBtn">🎵 Generate take in Booth</button>
+      <button id="boothHealthBtn">🩺 Check Booth health</button></p>
+      <p class="hint" id="boothStatus" role="status">Manual package remains available if Booth is offline.</p>
+      <div id="boothTakes"></div>
     </section>
   </div>
 </main>
@@ -670,6 +679,51 @@ function wire(){
       else logStatus("⛔ Clipboard unavailable in this browser context — select the block and copy manually.");
     });
   });
+  function boothConfig(){return {url:($("boothUrl").value||"http://127.0.0.1:8766").replace(/\/$/,""),
+    token:$("boothToken").value||"mock-local"};}
+  function boothFetch(path,opts){
+    var c=boothConfig(),o=opts||{};o.headers=Object.assign({},o.headers||{},{Authorization:"Bearer "+c.token});
+    return fetch(c.url+path,o);}
+  $("boothHealthBtn").addEventListener("click",function(){
+    $("boothStatus").textContent="🩺 Checking Booth…";
+    boothFetch("/v1/health").then(function(r){return r.json();}).then(function(body){
+      $("boothStatus").textContent="✓ Booth ready · "+body.registryEntry.displayName+" · adapter "+body.adapter;
+      logStatus("Booth health ready: "+body.registryEntry.id);
+    }).catch(function(e){$("boothStatus").textContent="✕ Booth offline — manual package still works. "+e.message;});});
+  $("boothGenerateBtn").addEventListener("click",function(){
+    var b=activeBrief(),pkg=compilePackage(b);
+    if(pkg.toolSelection.entryId!=="ace-step-1.5-comfyui"){
+      $("boothStatus").textContent="⚠️ Select ACE-Step 1.5 — ComfyUI workflow in Booth tool selection first.";return;}
+    var jobId="song-"+Date.now().toString(36)+"-"+contentHash(JSON.stringify(pkg)+Math.random());
+    var envelope={contractVersion:"0.1",jobId:jobId,capability:"song.generate",
+      selection:{registryEntryId:"ace-step-1.5-comfyui"},
+      privacy:{classification:"local-only"},package:pkg};
+    $("boothStatus").textContent="🎵 Submitting take to Booth…";
+    boothFetch("/v1/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(envelope)})
+    .then(function(r){return r.json().then(function(body){if(!r.ok)throw new Error(body.error?body.error.message:r.status);return body;});})
+    .then(function(){return pollBoothJob(jobId,0);})
+    .catch(function(e){$("boothStatus").textContent="✕ Booth generation failed — brief unchanged, manual package available. "+e.message;
+      logStatus("Booth generation failed: "+e.message);});});
+  function pollBoothJob(jobId,n){
+    return boothFetch("/v1/jobs/"+encodeURIComponent(jobId)).then(function(r){return r.json();})
+    .then(function(body){
+      $("boothStatus").textContent="🎵 Booth job "+body.state+"…";
+      if(body.state==="succeeded"&&body.takes&&body.takes[0]){
+        var take=body.takes[0];
+        return boothFetch("/v1/jobs/"+encodeURIComponent(jobId)+"/takes/"+encodeURIComponent(take.takeId)+"/content")
+        .then(function(r){return r.blob();}).then(function(blob){
+          var url=URL.createObjectURL(blob);
+          $("boothTakes").innerHTML='<div class="panel"><strong>🎧 Take ready</strong> '+
+            '<span class="hint">'+take.fileSize+' bytes · seed '+(body.provenance.seed==null?"random":body.provenance.seed)+'</span>'+
+            '<p><audio controls src="'+url+'"></audio></p>'+
+            '<p><a href="'+url+'" download="'+bSafeName()+'-take.mp3">⬇ Download take MP3</a></p>'+
+            '<details><summary>Provenance</summary><pre class="pkg">'+escapeHtml(JSON.stringify(body.provenance,null,2))+'</pre></details></div>';
+          $("boothStatus").textContent="✓ Take ready — listen, download, or generate another.";
+          logStatus("Booth take ready for "+activeBrief().title);});}
+      if(body.state==="failed")throw new Error(body.error?body.error.message:"Booth job failed");
+      if(n>=900)throw new Error("Booth polling timed out; job may still finish on Titan.");
+      return new Promise(function(resolve){setTimeout(resolve,1000);}).then(function(){return pollBoothJob(jobId,n+1);});});}
+  function bSafeName(){return activeBrief().title.replace(/[^\w-]+/g,"-").toLowerCase();}
   $("exportBtn").addEventListener("click", function(){
     var b = activeBrief(); touchBrief(b);
     var exportBrief=JSON.parse(JSON.stringify(b));

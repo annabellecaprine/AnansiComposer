@@ -8,7 +8,7 @@ const ENTRY={id:'ace-step-1.5-comfyui',displayName:'ACE-Step 1.5 XL Turbo — Lo
  modelVersion:MODELS.unet,workflowId:WORKFLOW_ID,capabilities:['song.generate'],privacy:'local-only'};
 const MOCK_MP3=Buffer.from('SUQzAwAAAAAA','base64');
 function sendJson(res,status,body){const t=JSON.stringify(body);
- res.writeHead(status,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(t),'Cache-Control':'no-store'});res.end(t);}
+ res.writeHead(status,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(t),'Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'});res.end(t);}
 function readJson(req){return new Promise((resolve,reject)=>{let n=0;const c=[];
  req.on('data',x=>{n+=x.length;if(n>1048576)reject(new Error('too large'));else c.push(x);});
  req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(c).toString()||'{}'));}catch(e){reject(e);}});
@@ -58,6 +58,7 @@ function createBoothCourier(options){
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost');
+   if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'});return res.end();}
    if(req.headers.authorization!=='Bearer '+token&&url.pathname!=='/v1/health')
     return sendJson(res,401,{error:{code:'unauthorized',message:'pairing token required'}});
    if(req.method==='GET'&&url.pathname==='/v1/health')
@@ -85,7 +86,7 @@ function createBoothCourier(options){
     await refresh(record);
     if(m[2]){
      if(record.state!=='succeeded'||!record.content)return sendJson(res,409,{error:{code:'not-ready',message:'take not ready'}});
-     res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':record.content.length,'Cache-Control':'no-store'});
+     res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':record.content.length,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});
      return res.end(record.content);}
     return sendJson(res,200,publicJob(record));}
    return sendJson(res,404,{error:{code:'not-found',message:'unknown route'}});
