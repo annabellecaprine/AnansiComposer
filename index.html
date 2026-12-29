@@ -112,6 +112,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <div><label>Section outline</label><div class="syl" id="outlineOut"></div>
         <p class="hint" id="lyricStats"></p></div>
       </div>
+      <p><button id="lyricsAssistBtn">✨ Propose lyrics polish (optional)</button></p><div id="lyricsProposal"></div>
       <label for="fLyricsSung">Sung lyrics (compiled render version — editable; empty = compile from display + pronunciations)</label>
       <textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fLyricsSung" class="lyrics" style="min-height:180px" spellcheck="false"></textarea>
       <button id="regenSungBtn" title="Regenerate sung lyrics from display + pronunciations (shows diff, asks first)">↻ Regenerate sung from display</button>
@@ -190,7 +191,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <label>Package JSON <button data-copy="pkgJson" title="Copy package JSON">📋 Copy</button></label>
       <details><summary>Package JSON</summary><pre class="pkg" id="pkgJson"></pre></details>
       <h3>🎙 Booth generation</h3>
-      <label for="boothUrl">Booth courier URL (local only)</label>
+      <p class="hint">Guest-key host: point Booth URL at Transport (…:8767/song) and paste your guest key as pairing token. Owner Booth: …:8766 direct.</p>
+      <label for="boothUrl">Booth / Transport courier URL (local only)</label>
       <input autocomplete="off" data-lpignore="true" data-1p-ignore id="boothUrl" placeholder="http://127.0.0.1:8766">
       <label for="boothToken">Pairing token (local only, never exported)</label>
       <input id="boothToken" type="password" autocomplete="off" placeholder="mock-local">
@@ -846,6 +848,24 @@ $("templatesBtn").addEventListener("click",function(){
     var c=el.dataset.tcat;
     $("templateGallery").querySelectorAll("[data-template]").forEach(function(card){
       card.style.display=(c==="All"||ALL_TEMPLATES[Number(card.dataset.template)].cat===c)?"":"none";});};});
+});
+$("lyricsAssistBtn").addEventListener("click",async function(){
+  var b=activeBrief();if(!b)return;
+  if(b.lyricsLocked){logStatus("🔒 Lyrics locked — assist refused");return;}
+  var cfg={};try{cfg=JSON.parse(localStorage.getItem("anansi-llm-settings")||"{}");}catch(e){}
+  if(!cfg.endpoint){logStatus("⚠ Lyrics assist: set LLM endpoint in Dashboard settings");return;}
+  logStatus("✨ Lyrics assist: requesting proposal…");
+  try{
+    var r=await fetch(cfg.endpoint,{method:"POST",headers:{"content-type":"application/json",...(cfg.apiKey?{authorization:"Bearer "+cfg.apiKey}:{})},
+      body:JSON.stringify({model:cfg.model||"qwen3",messages:[{role:"system",content:"Polish these song lyrics for singability. Keep structure tags, meaning, and voice. Return only lyrics."},
+      {role:"user",content:b.lyricsDisplay||""}]})});
+    var j=await r.json();var text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||"").trim();
+    if(!text){logStatus("⚠ Lyrics assist: empty proposal");return;}
+    $("lyricsProposal").innerHTML="<pre>"+text.replace(/</g,"&lt;")+"</pre>"+
+      '<button id="lyrAccept">✓ Accept lyrics proposal</button> <button id="lyrReject">✕ Reject</button>';
+    $("lyrAccept").onclick=function(){b.lyricsDisplay=text;$("fLyricsDisplay").value=text;saveLibrary("lyrics-assist");$("lyricsProposal").innerHTML="";logStatus("✓ Lyrics proposal accepted");};
+    $("lyrReject").onclick=function(){$("lyricsProposal").innerHTML="";logStatus("✕ Lyrics proposal rejected");};
+  }catch(e){logStatus("⛔ Lyrics assist failed: "+e.message);}
 });
 $("llmPolishBtn").addEventListener("click",async function(){
   var b=activeBrief();if(!b)return;
