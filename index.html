@@ -126,7 +126,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <section class="panel" data-mc-section="style"><h2>🎚 Style</h2>
       <p class="hint">✨ LLM assist is optional — manual-first. Proposal only; you accept or reject whole.</p>
       <p class="hint">LLM endpoint/model/key are managed once in Dashboard settings (shared origin, local only).</p>
-      <p><button id="llmPolishBtn">✨ Propose style caption polish</button></p>
+      <p><button id="llmPolishBtn">✨ Propose style caption polish</button>
+      <button id="templatesBtn">🎛 Templates</button></p><div id="templateGallery"></div>
       <div id="llmProposal"></div>
       <label for="fRecipe">Recipe name (optional)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fRecipe">
       <label for="fCaption">Style caption — primary ACE-Step input <span id="captionCount"></span></label>
@@ -807,6 +808,31 @@ function wire(){
   if(!out.length)flag("✓","Audit clean — ready to compile");
   return out;
 }
+var STYLE_TEMPLATES=[
+ {name:"Brazilian Phonk",cat:"Phonk",caption:"Brazilian phonk, cute villain energy, catastrophic bass, cowbell melody, dark club bounce",bpm:140},
+ {name:"Allow Yourself to Cry",cat:"Pop",caption:"Emotional pop ballad, piano and strings, honest female vocal, cathartic chorus",bpm:76},
+ {name:"Rhythm & Afrobeats",cat:"Electronic",caption:"Afrobeats groove, warm percussion, sunny guitar licks, joyful group vocals",bpm:104},
+ {name:"Love Confession",cat:"R&B",caption:"Smooth R&B confession, silky male vocal, Rhodes piano, late-night bass",bpm:82},
+ {name:"Gangsta Rap",cat:"Hip-hop",caption:"Hard gangsta rap, booming drums, menacing piano loop, confident male flow",bpm:92},
+ {name:"Melodic Rap",cat:"Hip-hop",caption:"Melodic rap, woozy chords, ghost vocals, emotional autotuned hooks",bpm:88},
+ {name:"Latin Style",cat:"Pop",caption:"Latin pop sunshine, nylon guitar, reggaeton bounce, playful female vocal",bpm:96},
+ {name:"Romantic Wedding Duet",cat:"Pop",caption:"Romantic wedding duet, two voices in harmony, piano, strings, tender build",bpm:72},
+ {name:"Emo Rap",cat:"Hip-hop",caption:"Emo rap, sad guitar loop, raw confessional vocal, heavy 808s",bpm:84},
+ {name:"Dark Folk",cat:"Rock",caption:"Dark folk rock, reflective acoustic guitar, slow 6/8 time, weathered male vocal",bpm:68}];
+$("templatesBtn").addEventListener("click",function(){
+  var cats=["All"].concat([...new Set(STYLE_TEMPLATES.map(function(t){return t.cat;}))]);
+  $("templateGallery").innerHTML="<p>"+cats.map(function(c){return '<button data-tcat="'+c+'">'+c+"</button>";}).join(" ")+"</p>"+
+   '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">'+
+   STYLE_TEMPLATES.map(function(t,i){return '<button data-template="'+i+'" style="text-align:left"><strong>'+t.name+"</strong><br>"+t.caption+"</button>";}).join("")+"</div>";
+  $("templateGallery").querySelectorAll("[data-template]").forEach(function(el){el.onclick=function(){
+    var t=STYLE_TEMPLATES[Number(el.dataset.template)],b=activeBrief();if(!b)return;
+    b.style.caption=t.caption;if(t.bpm&&b.music)b.music.bpm=t.bpm;
+    $("fCaption").value=t.caption;saveLibrary("template");logStatus("🎛 Template applied: "+t.name);};});
+  $("templateGallery").querySelectorAll("[data-tcat]").forEach(function(el){el.onclick=function(){
+    var c=el.dataset.tcat;
+    $("templateGallery").querySelectorAll("[data-template]").forEach(function(card){
+      card.style.display=(c==="All"||STYLE_TEMPLATES[Number(card.dataset.template)].cat===c)?"":"none";});};});
+});
 $("llmPolishBtn").addEventListener("click",async function(){
   var b=activeBrief();if(!b)return;
   var cfg={};try{cfg=JSON.parse(localStorage.getItem("anansi-llm-settings")||"{}");}catch(e){}
