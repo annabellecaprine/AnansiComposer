@@ -39,7 +39,7 @@ function instantiateWorkflow(pkg,options){
  enc.lyrics=pkg.lyrics||'[Instrumental]';
  enc.bpm=val('bpm',120);
  enc.duration=duration;
- enc.timesignature=val('timeSignature',4);
+ enc.timesignature=String(val('timeSignature',4));
  enc.language=val('language','en');
  enc.keyscale=val('keyScale','C major')==='auto'?'C major':val('keyScale','C major');
  wf['98'].inputs.seconds=duration;
