@@ -47,7 +47,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <span style="flex:1"></span>
   <button id="densityBtn" title="Toggle compact/comfortable density">☰ Density: comfortable</button>
   <button id="importBtn" title="Import a Song Brief JSON file">📥 Import brief</button>
-  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <input autocomplete="off" data-lpignore="true" data-1p-ignore type="file" id="importFile" accept=".json,application/json" hidden>
   <button id="exportBtn" title="Export current brief as JSON">📤 Export brief</button>
   <button id="exportLibBtn" title="Export whole Songbook library (slim, no endpoints/keys)">📚 Export library</button>
   <button id="auditBtn" title="Deterministic audit of current brief">🩺 Audit brief</button>
@@ -80,20 +80,20 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
   <div id="editorCol">
     <section class="panel" data-mc-section="brief"><h2>🎵 Song Profile</h2>
-      <label for="fTitle">Title</label><input id="fTitle">
+      <label for="fTitle">Title</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fTitle">
       <div class="row">
         <div><label for="fSubjectType">Subject type</label>
           <select id="fSubjectType"><option>character</option><option>poem</option><option>scene</option><option>ensemble</option><option>freeform</option></select></div>
-        <div><label for="fSubjectName">Subject name</label><input id="fSubjectName"></div>
+        <div><label for="fSubjectName">Subject name</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fSubjectName"></div>
       </div>
       <div class="row">
-        <div><label for="fPurpose">Purpose</label><input id="fPurpose" placeholder="channel-intro jingle, character theme, ballad…"></div>
-        <div><label for="fPov">Singer POV</label><input id="fPov" placeholder="character first-person / narrator / chorus…"></div>
+        <div><label for="fPurpose">Purpose</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fPurpose" placeholder="channel-intro jingle, character theme, ballad…"></div>
+        <div><label for="fPov">Singer POV</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fPov" placeholder="character first-person / narrator / chorus…"></div>
       </div>
-      <label for="fArc">Emotional arc</label><input id="fArc">
+      <label for="fArc">Emotional arc</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fArc">
       <div class="row">
-        <div><label for="fMustInclude">Must include (one per line)</label><textarea id="fMustInclude" rows="3"></textarea></div>
-        <div><label for="fMustAvoid">Must avoid (one per line)</label><textarea id="fMustAvoid" rows="3"></textarea></div>
+        <div><label for="fMustInclude">Must include (one per line)</label><textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fMustInclude" rows="3"></textarea></div>
+        <div><label for="fMustAvoid">Must avoid (one per line)</label><textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fMustAvoid" rows="3"></textarea></div>
       </div>
       <p class="hint" id="metaLine"></p>
     </section>
@@ -106,14 +106,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <label>Insert vocal tag at cursor</label>
       <div class="tagbar" id="vocalTags"></div>
       <label for="fLyricsDisplay">Display lyrics (author canon — never overwritten by tools)</label>
-      <textarea id="fLyricsDisplay" class="lyrics" spellcheck="false"></textarea>
+      <textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fLyricsDisplay" class="lyrics" spellcheck="false"></textarea>
       <div class="row">
         <div><label>Syllables per line (guidance 6–10, never enforced)</label><div class="syl" id="sylOut"></div></div>
         <div><label>Section outline</label><div class="syl" id="outlineOut"></div>
         <p class="hint" id="lyricStats"></p></div>
       </div>
       <label for="fLyricsSung">Sung lyrics (compiled render version — editable; empty = compile from display + pronunciations)</label>
-      <textarea id="fLyricsSung" class="lyrics" style="min-height:180px" spellcheck="false"></textarea>
+      <textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fLyricsSung" class="lyrics" style="min-height:180px" spellcheck="false"></textarea>
       <button id="regenSungBtn" title="Regenerate sung lyrics from display + pronunciations (shows diff, asks first)">↻ Regenerate sung from display</button>
     </section>
 
@@ -124,17 +124,17 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </section>
 
     <section class="panel" data-mc-section="style"><h2>🎚 Style</h2>
-      <label for="fRecipe">Recipe name (optional)</label><input id="fRecipe">
+      <label for="fRecipe">Recipe name (optional)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fRecipe">
       <label for="fCaption">Style caption — primary ACE-Step input <span id="captionCount"></span></label>
-      <textarea id="fCaption" rows="3" placeholder="Genre, lead instruments, vocal type and energy, mood — like a brief for a session player"></textarea>
+      <textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fCaption" rows="3" placeholder="Genre, lead instruments, vocal type and energy, mood — like a brief for a session player"></textarea>
       <label for="fTags">Style tags (comma-separated fallback if caption empty)</label>
-      <textarea id="fTags" rows="2" placeholder="genre, mood, instruments, vocal, timbre"></textarea>
+      <textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fTags" rows="2" placeholder="genre, mood, instruments, vocal, timbre"></textarea>
       <p class="hint" id="precedenceHint"></p>
       <label for="fNegative">Negative style (folded into compile as exclusions — never dropped)</label>
-      <input id="fNegative" placeholder="not metal, no electric guitars…">
+      <input autocomplete="off" data-lpignore="true" data-1p-ignore id="fNegative" placeholder="not metal, no electric guitars…">
       <div class="row">
-        <div><label for="fVocal">Vocal direction</label><input id="fVocal" placeholder="bright cheerful female vocal, clear diction"></div>
-        <div><label for="fInstruments">Instrumentation (comma-separated)</label><input id="fInstruments"></div>
+        <div><label for="fVocal">Vocal direction</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fVocal" placeholder="bright cheerful female vocal, clear diction"></div>
+        <div><label for="fInstruments">Instrumentation (comma-separated)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fInstruments"></div>
       </div>
     </section>
 
@@ -149,26 +149,26 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       </select>
       <div class="row3">
         <div><label for="fModelTier">Model tier</label><select id="fModelTier"><option value="auto">engine decides</option><option value="turbo">Turbo</option><option value="xl">XL</option></select></div>
-        <div><label for="fSeed">Seed (blank = random per take)</label><input id="fSeed" type="number" min="0"></div>
-        <div><label for="fEndpoint">Endpoint (local only)</label><input id="fEndpoint" placeholder="http://127.0.0.1:8001"></div>
+        <div><label for="fSeed">Seed (blank = random per take)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fSeed" type="number" min="0"></div>
+        <div><label for="fEndpoint">Endpoint (local only)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fEndpoint" placeholder="http://127.0.0.1:8001"></div>
       </div>
       <p class="hint" id="toolSelectionHint"></p>
     </section>
     <section class="panel" data-mc-section="booth"><h2>⚙️ Render parameters (dedicated fields, not caption prose)</h2>
       <div class="row3">
-        <div><label for="fBpm">BPM (blank = engine decides)</label><input id="fBpm" type="number" min="30" max="300"></div>
-        <div><label for="fKey">Key / scale</label><input id="fKey" placeholder="auto or C major"></div>
+        <div><label for="fBpm">BPM (blank = engine decides)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fBpm" type="number" min="30" max="300"></div>
+        <div><label for="fKey">Key / scale</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fKey" placeholder="auto or C major"></div>
         <div><label for="fTimeSig">Time signature (beats)</label>
           <select id="fTimeSig"><option value="">engine decides</option><option>3</option><option>4</option><option>6</option></select></div>
       </div>
       <div class="row3">
-        <div><label for="fDuration">Duration seconds (ACE-Step 5–600)</label><input id="fDuration" type="number" min="5" max="600"></div>
-        <div><label for="fLanguage">Vocal language</label><input id="fLanguage" placeholder="en"></div>
-        <div><label for="fTakes">Takes wanted</label><input id="fTakes" type="number" min="1" max="20"></div>
+        <div><label for="fDuration">Duration seconds (ACE-Step 5–600)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fDuration" type="number" min="5" max="600"></div>
+        <div><label for="fLanguage">Vocal language</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fLanguage" placeholder="en"></div>
+        <div><label for="fTakes">Takes wanted</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fTakes" type="number" min="1" max="20"></div>
       </div>
-      <label><input type="checkbox" id="fInstrumental" style="width:auto"> 🎹 Instrumental (lyrics compile to tags only)</label>
+      <label><input autocomplete="off" data-lpignore="true" data-1p-ignore type="checkbox" id="fInstrumental" style="width:auto"> 🎹 Instrumental (lyrics compile to tags only)</label>
       <label for="fRenderNotes">Render notes / pass-fail criteria for whoever renders</label>
-      <textarea id="fRenderNotes" rows="2"></textarea>
+      <textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fRenderNotes" rows="2"></textarea>
     </section>
   </div>
 
@@ -185,7 +185,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <details><summary>Package JSON</summary><pre class="pkg" id="pkgJson"></pre></details>
       <h3>🎙 Booth generation</h3>
       <label for="boothUrl">Booth courier URL (local only)</label>
-      <input id="boothUrl" placeholder="http://127.0.0.1:8766">
+      <input autocomplete="off" data-lpignore="true" data-1p-ignore id="boothUrl" placeholder="http://127.0.0.1:8766">
       <label for="boothToken">Pairing token (local only, never exported)</label>
       <input id="boothToken" type="password" autocomplete="off" placeholder="mock-local">
       <p><button id="boothGenerateBtn">🎵 Generate take in Booth</button>
@@ -539,8 +539,8 @@ function escapeHtml(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replac
 function renderPronunciations(b){
   var keys = Object.keys(b.pronunciations);
   $("pronRows").innerHTML = keys.map(function(k,i){
-    return '<div class="pronRow"><input data-pron-k="' + i + '" value="' + escapeHtml(k) + '" aria-label="Written form">' +
-      '<input data-pron-v="' + i + '" value="' + escapeHtml(b.pronunciations[k]) + '" aria-label="Sung respelling">' +
+    return '<div class="pronRow"><input autocomplete="off" data-lpignore="true" data-1p-ignore data-pron-k="' + i + '" value="' + escapeHtml(k) + '" aria-label="Written form">' +
+      '<input autocomplete="off" data-lpignore="true" data-1p-ignore data-pron-v="' + i + '" value="' + escapeHtml(b.pronunciations[k]) + '" aria-label="Sung respelling">' +
       '<button data-pron-del="' + i + '" title="Remove pronunciation">✖</button></div>';
   }).join("") || '<p class="hint">No pronunciations yet.</p>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-pron-del]"), function(btn){
