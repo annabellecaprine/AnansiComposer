@@ -125,11 +125,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
     <section class="panel" data-mc-section="style"><h2>🎚 Style</h2>
       <p class="hint">✨ LLM assist is optional — manual-first. Proposal only; you accept or reject whole.</p>
-      <label for="llmEndpoint">LLM endpoint (local only, OpenAI-compatible)</label>
-      <input autocomplete="off" id="llmEndpoint" placeholder="http://localhost:11434/v1/chat/completions">
-      <label for="llmModel">Model</label><input autocomplete="off" id="llmModel" placeholder="qwen3">
-      <label for="llmKey">API key (local only, never exported)</label>
-      <input autocomplete="off" type="password" id="llmKey">
+      <p class="hint">LLM endpoint/model/key are managed once in Dashboard settings (shared origin, local only).</p>
       <p><button id="llmPolishBtn">✨ Propose style caption polish</button></p>
       <div id="llmProposal"></div>
       <label for="fRecipe">Recipe name (optional)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fRecipe">
@@ -813,8 +809,9 @@ function wire(){
 }
 $("llmPolishBtn").addEventListener("click",async function(){
   var b=activeBrief();if(!b)return;
-  var ep=$("llmEndpoint").value.trim(),model=$("llmModel").value.trim()||"qwen3",key=$("llmKey").value.trim();
-  if(!ep){logStatus("⚠ LLM assist: set endpoint first (manual-first, optional)");return;}
+  var cfg={};try{cfg=JSON.parse(localStorage.getItem("anansi-llm-settings")||"{}");}catch(e){}
+  var ep=(cfg.endpoint||"").trim(),model=(cfg.model||"qwen3").trim(),key=(cfg.apiKey||"").trim();
+  if(!ep){logStatus("⚠ LLM assist: set endpoint in Dashboard LLM settings first (manual-first, optional)");return;}
   logStatus("✨ LLM assist: requesting style caption proposal…");
   try{
     var r=await fetch(ep,{method:"POST",headers:{"content-type":"application/json",...(key?{authorization:"Bearer "+key}:{})},
