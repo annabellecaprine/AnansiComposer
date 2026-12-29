@@ -127,7 +127,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <p class="hint">✨ LLM assist is optional — manual-first. Proposal only; you accept or reject whole.</p>
       <p class="hint">LLM endpoint/model/key are managed once in Dashboard settings (shared origin, local only).</p>
       <p><button id="llmPolishBtn">✨ Propose style caption polish</button>
-      <button id="templatesBtn">🎛 Templates</button></p><div id="templateGallery"></div>
+      <button id="templatesBtn">🎛 Templates</button>
+      <button id="saveRecipeBtn">🔖 Save as recipe</button></p><div id="templateGallery"></div>
       <div id="llmProposal"></div>
       <label for="fRecipe">Recipe name (optional)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fRecipe">
       <label for="fCaption">Style caption — primary ACE-Step input <span id="captionCount"></span></label>
@@ -805,9 +806,21 @@ function wire(){
   if(!b.instrumental&&!(b.lyricsDisplay||"").replace(/\[[^\]]+\]/g,"").trim())flag("⚠","No lyrics and not instrumental");
   if(b.instrumental&&(b.lyricsDisplay||"").replace(/\[[^\]]+\]/g,"").trim())flag("○","Instrumental with lyrics present — lyrics stripped at compile");
   if(b.toolSelection&&b.toolSelection.entryId==="ace-step-1.5-guest-key")flag("○","Guest-key entry selected — Transport issuance pending");
+  if(!b.singerPov)flag("○","Singer POV unspecified — engine infers voice identity");
+  if(!(b.style&&b.style.vocal))flag("○","Vocal direction unspecified — engine infers singer");
+  var secs=(b.lyricsDisplay||"").match(/\[[^\]]+\]/g)||[];
+  if(!b.instrumental&&secs.length<2)flag("⚠","Few structure tags ("+secs.length+") — engine infers song form");
+  if(b.music&&b.music.durationSec&&secs.length&&b.music.durationSec/secs.length<10)flag("⚠","Duration tight for "+secs.length+" sections");
   if(!out.length)flag("✓","Audit clean — ready to compile");
   return out;
 }
+function userRecipes(){try{return JSON.parse(localStorage.getItem("anansi-composer-recipes")||"[]");}catch(e){return[];}}
+$("saveRecipeBtn").addEventListener("click",function(){
+  var b=activeBrief();if(!b)return;
+  var name=prompt("Recipe name",b.title||"My recipe");if(!name)return;
+  var r=userRecipes();r.push({name:name,cat:"Mine",caption:b.style.caption||"",bpm:b.music&&b.music.bpm});
+  localStorage.setItem("anansi-composer-recipes",JSON.stringify(r));
+  logStatus("🔖 Recipe saved: "+name+" (Templates → Mine)");});
 var STYLE_TEMPLATES=[
  {name:"Brazilian Phonk",cat:"Phonk",caption:"Brazilian phonk, cute villain energy, catastrophic bass, cowbell melody, dark club bounce",bpm:140},
  {name:"Allow Yourself to Cry",cat:"Pop",caption:"Emotional pop ballad, piano and strings, honest female vocal, cathartic chorus",bpm:76},
@@ -820,18 +833,19 @@ var STYLE_TEMPLATES=[
  {name:"Emo Rap",cat:"Hip-hop",caption:"Emo rap, sad guitar loop, raw confessional vocal, heavy 808s",bpm:84},
  {name:"Dark Folk",cat:"Rock",caption:"Dark folk rock, reflective acoustic guitar, slow 6/8 time, weathered male vocal",bpm:68}];
 $("templatesBtn").addEventListener("click",function(){
-  var cats=["All"].concat([...new Set(STYLE_TEMPLATES.map(function(t){return t.cat;}))]);
+  var ALL_TEMPLATES=STYLE_TEMPLATES.concat(userRecipes());
+  var cats=["All"].concat([...new Set(ALL_TEMPLATES.map(function(t){return t.cat;}))]);
   $("templateGallery").innerHTML="<p>"+cats.map(function(c){return '<button data-tcat="'+c+'">'+c+"</button>";}).join(" ")+"</p>"+
    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">'+
-   STYLE_TEMPLATES.map(function(t,i){return '<button data-template="'+i+'" style="text-align:left"><strong>'+t.name+"</strong><br>"+t.caption+"</button>";}).join("")+"</div>";
+   ALL_TEMPLATES.map(function(t,i){return '<button data-template="'+i+'" style="text-align:left"><strong>'+t.name+"</strong><br>"+t.caption+"</button>";}).join("")+"</div>";
   $("templateGallery").querySelectorAll("[data-template]").forEach(function(el){el.onclick=function(){
-    var t=STYLE_TEMPLATES[Number(el.dataset.template)],b=activeBrief();if(!b)return;
+    var t=ALL_TEMPLATES[Number(el.dataset.template)],b=activeBrief();if(!b)return;
     b.style.caption=t.caption;if(t.bpm&&b.music)b.music.bpm=t.bpm;
     $("fCaption").value=t.caption;saveLibrary("template");logStatus("🎛 Template applied: "+t.name);};});
   $("templateGallery").querySelectorAll("[data-tcat]").forEach(function(el){el.onclick=function(){
     var c=el.dataset.tcat;
     $("templateGallery").querySelectorAll("[data-template]").forEach(function(card){
-      card.style.display=(c==="All"||STYLE_TEMPLATES[Number(card.dataset.template)].cat===c)?"":"none";});};});
+      card.style.display=(c==="All"||ALL_TEMPLATES[Number(card.dataset.template)].cat===c)?"":"none";});};});
 });
 $("llmPolishBtn").addEventListener("click",async function(){
   var b=activeBrief();if(!b)return;
