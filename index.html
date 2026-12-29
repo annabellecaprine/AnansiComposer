@@ -124,6 +124,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </section>
 
     <section class="panel" data-mc-section="style"><h2>🎚 Style</h2>
+      <p class="hint">✨ LLM assist is optional — manual-first. Proposal only; you accept or reject whole.</p>
+      <label for="llmEndpoint">LLM endpoint (local only, OpenAI-compatible)</label>
+      <input autocomplete="off" id="llmEndpoint" placeholder="http://localhost:11434/v1/chat/completions">
+      <label for="llmModel">Model</label><input autocomplete="off" id="llmModel" placeholder="qwen3">
+      <label for="llmKey">API key (local only, never exported)</label>
+      <input autocomplete="off" type="password" id="llmKey">
+      <p><button id="llmPolishBtn">✨ Propose style caption polish</button></p>
+      <div id="llmProposal"></div>
       <label for="fRecipe">Recipe name (optional)</label><input autocomplete="off" data-lpignore="true" data-1p-ignore id="fRecipe">
       <label for="fCaption">Style caption — primary ACE-Step input <span id="captionCount"></span></label>
       <textarea autocomplete="off" data-lpignore="true" data-1p-ignore id="fCaption" rows="3" placeholder="Genre, lead instruments, vocal type and energy, mood — like a brief for a session player"></textarea>
@@ -803,6 +811,24 @@ function wire(){
   if(!out.length)flag("✓","Audit clean — ready to compile");
   return out;
 }
+$("llmPolishBtn").addEventListener("click",async function(){
+  var b=activeBrief();if(!b)return;
+  var ep=$("llmEndpoint").value.trim(),model=$("llmModel").value.trim()||"qwen3",key=$("llmKey").value.trim();
+  if(!ep){logStatus("⚠ LLM assist: set endpoint first (manual-first, optional)");return;}
+  logStatus("✨ LLM assist: requesting style caption proposal…");
+  try{
+    var r=await fetch(ep,{method:"POST",headers:{"content-type":"application/json",...(key?{authorization:"Bearer "+key}:{})},
+      body:JSON.stringify({model:model,messages:[{role:"system",content:"Polish this ACE-Step style caption. Return only the caption. Keep genre, instruments, vocal type, mood. Invent nothing new."},
+      {role:"user",content:b.style.caption||""}]})});
+    var j=await r.json();var text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||"").trim();
+    if(!text){logStatus("⚠ LLM assist: empty proposal");return;}
+    $("llmProposal").innerHTML="<p><strong>Before:</strong> "+(b.style.caption||"").replace(/</g,"&lt;")+"</p>"+
+      "<p><strong>Proposal:</strong> "+text.replace(/</g,"&lt;")+"</p>"+
+      '<button id="llmAccept">✓ Accept proposal</button> <button id="llmReject">✕ Reject</button>';
+    $("llmAccept").onclick=function(){b.style.caption=text;$("fCaption").value=text;saveLibrary("llm-assist");$("llmProposal").innerHTML="";logStatus("✓ LLM proposal accepted");};
+    $("llmReject").onclick=function(){$("llmProposal").innerHTML="";logStatus("✕ LLM proposal rejected");};
+  }catch(e){logStatus("⛔ LLM assist failed: "+e.message);}
+});
 $("auditBtn").addEventListener("click",function(){
   var b=activeBrief();if(!b)return;
   auditBrief(b).forEach(function(l){logStatus("🩺 Audit: "+l);});
