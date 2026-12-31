@@ -467,10 +467,29 @@ function activeBrief(){
   for (var i=0;i<library.briefs.length;i++) if (library.briefs[i].briefId === library.activeId) return library.briefs[i];
   return library.briefs[0] || null;
 }
+
+/* Metrics summary receipt (Phase 8): boilerplate envelope, receipts only. */
+function publishMetricsSummary(){
+  try{
+    var briefs=library.briefs||[];
+    var recipes=[];try{recipes=JSON.parse(localStorage.getItem("anansi-composer-recipes")||"[]");}catch(e){}
+    var withLyrics=briefs.filter(function(b){return (b.lyricsSung||b.lyricsDisplay||"").replace(/\[[^\]]*\]/g,"").trim();});
+    var withStyle=briefs.filter(function(b){return b.style&&(b.style.caption||b.style.tags);});
+    var certified=briefs.filter(function(b){return b.goldKey;});
+    var gaps=briefs.filter(function(b){return withLyrics.indexOf(b)<0;}).slice(0,100)
+      .map(function(b){return {kind:"no-lyrics-yet",name:b.title};});
+    localStorage.setItem("anansi-metrics-summary-composer",JSON.stringify({
+      tool:"composer",generatedAt:new Date().toISOString(),sourceVersion:"library-v1",
+      counts:{briefs:briefs.length,withLyrics:withLyrics.length,withStyle:withStyle.length,
+        certified:certified.length,recipes:recipes.length},
+      gaps:gaps,attachments:[],
+      health:{activeBrief:activeBrief()?activeBrief().title:null}}));
+  }catch(e){}
+}
 function saveLibrary(reason){
   try { localStorage.setItem(LS_KEY, JSON.stringify(library)); }
   catch(e){ logStatus("⛔ localStorage save failed: " + e.message); }
-  idbSave();
+  idbSave(); publishMetricsSummary();
   if (reason) logStatus("💾 Saved (" + reason + ")");
 }
 function loadLibrary(){
